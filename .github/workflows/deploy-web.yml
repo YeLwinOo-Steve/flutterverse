@@ -3,9 +3,9 @@ name: deploy-web
 on:
   push:
     branches: [main]
-    paths: ['apps/web/**', 'packages/fv_core/**', 'pubspec.yaml']
+    paths: ['apps/web/**', 'packages/fv_core/**', 'pubspec.yaml', 'tool/wrapped_og.mjs']
   workflow_run:
-    workflows: [ingest]
+    workflows: [ingest, wrapped-backfill]
     types: [completed]
   workflow_dispatch:
 
@@ -55,6 +55,17 @@ jobs:
             -e "s#href=\"main.css\"#href=\"main.css?v=$css\"#" \
             -e "s#src=\"main.client.dart.js\"#src=\"main.client.dart.js?v=$js\"#" {} +
           grep -q "main.css?v=$css" index.html
+      # A share image for each /wrapped/<id> page, drawn in headless Chrome
+      # from the page's own card. If drawing fails the second step gives every
+      # page the site's image instead, so no preview is ever missing.
+      - name: Wrapped share images
+        id: wrapped_og
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-audit --no-fund puppeteer-core@23
+          node tool/wrapped_og.mjs apps/web/build/jaspr
+      - if: steps.wrapped_og.outcome == 'failure'
+        run: node tool/wrapped_og.mjs apps/web/build/jaspr --fallback-only
       # Per-project JSON only feeds the build; leaving it out keeps the
       # deploy well under Cloudflare Pages' 20,000-file limit.
       - run: rm -rf apps/web/build/jaspr/data/p

@@ -40,6 +40,13 @@ class PubDevClient {
     return info == null ? null : parseStatus(info);
   }
 
+  /// Every version [name] has published, oldest first, from the package
+  /// info alone. Null if the package doesn't exist.
+  Future<List<Release>?> releases(String name) async {
+    final info = await _getJson('/api/packages/$name');
+    return info == null ? null : parseReleases(info);
+  }
+
   /// The [limit] most popular package names, most popular first. Search only
   /// pages through 100 results, but the list pub.dev serves IDEs for name
   /// completion holds the top 20,000 in popularity order.
@@ -105,6 +112,13 @@ List<String> hostedDependencies(Map<String, Object?> pubspec) => [
     if (value is! Map || !(value.containsKey('sdk') || value.containsKey('git') || value.containsKey('path'))) key,
 ];
 
+/// Every published version in `/api/packages/<name>`, oldest first.
+List<Release> parseReleases(Map<String, Object?> info) => [
+  for (final v in ((info['versions'] as List<Object?>?) ?? const []).cast<Map<String, Object?>>())
+    if (v['published'] != null)
+      Release(version: v['version'] as String, date: DateTime.parse(v['published'] as String)),
+]..sort((a, b) => a.date.compareTo(b.date));
+
 /// Builds [PubStats] from `/api/packages/<name>` and its `/score`.
 PubStats parsePackage(
   Map<String, Object?> info,
@@ -121,11 +135,7 @@ PubStats parsePackage(
       if (t.startsWith(prefix)) t.substring(prefix.length),
   ];
 
-  final releases = [
-    for (final v in ((info['versions'] as List<Object?>?) ?? const []).cast<Map<String, Object?>>())
-      if (v['published'] != null)
-        Release(version: v['version'] as String, date: DateTime.parse(v['published'] as String)),
-  ]..sort((a, b) => a.date.compareTo(b.date));
+  final releases = parseReleases(info);
 
   final platformTags = tagged('platform:');
   final status = parseStatus(info);

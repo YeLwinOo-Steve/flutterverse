@@ -51,6 +51,12 @@ jobs:
       - run: dart run fv_ingest:jobs --out out/data --state out/history/jobs.json
         continue-on-error: true
 
+      # This year's Wrapped reports, from the data just written and the star
+      # and release histories that wrapped-backfill stored. No network. Its
+      # own step so a Wrapped failure never blocks the daily data commit.
+      - run: dart run fv_ingest:wrapped --data out/data --history out/history
+        continue-on-error: true
+
       - name: Commit and push
         working-directory: out
         run: |

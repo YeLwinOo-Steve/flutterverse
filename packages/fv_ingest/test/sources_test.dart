@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fv_core/fv_core.dart';
 import 'package:fv_ingest/fv_ingest.dart';
@@ -259,6 +260,58 @@ void main() {
       final pending = await reply(202);
       expect((pending.activity, pending.pending, pending.remaining), (null, true, 321));
       expect((await reply(404)).pending, isFalse);
+    });
+
+    group('starHistory', () {
+      // Two real pages for flutter/packages, saved on 2026-12-03, when the
+      // repo had 5,350 stars.
+      String page(int n) => File('test/fixtures/star_history_page$n.json').readAsStringSync();
+      final asked = DateTime.utc(2026, 12, 3);
+      final jan1 = DateTime.utc(2026);
+
+      test('pages back to the week holding `since` and stops there', () async {
+        final pages = <String>[];
+        final client = MockClient((req) async {
+          expect(req.url.path, '/repos/flutter/packages/stargazers/history');
+          expect(req.headers['authorization'], 'bearer t');
+          final n = int.parse(req.url.queryParameters['page']!);
+          pages.add('$n');
+          final headers = {'link': '<https://x/history?page=${n + 1}>; rel="next"', 'x-ratelimit-remaining': '4990'};
+          return http.Response(page(n), 200, headers: headers);
+        });
+        final reply = await GithubClient(client, token: 't').starHistory('flutter/packages', since: jan1, now: asked);
+        final h = reply.history!;
+        expect(pages, ['1', '2'], reason: 'page 2 reaches October 2025, so page 3 is never asked for');
+        expect(reply.remaining, 4990);
+        expect(h.start, '2025-12-28', reason: 'the Sunday of the week holding January 1');
+        expect(h.days, hasLength(49 * 7));
+        expect(h.fetched, '2026-12-03');
+        expect(h.gainedOn(jan1), 1);
+        expect(h.gainedBetween(jan1, asked), 338);
+        expect(h.countOn(DateTime.utc(2025, 12, 31), current: 5350), 5012);
+      });
+
+      test('a young repo ends on its last page without reaching `since`', () async {
+        final client = MockClient((_) async => http.Response(page(1), 200));
+        final h = (await GithubClient(client, token: 't').starHistory('a/b', since: jan1, now: asked)).history!;
+        expect(h.start, '2026-05-10');
+        expect(h.gainedBetween(jan1, DateTime.utc(2026, 5, 9)), 0);
+      });
+
+      test('a missing repo or a failed page gives no history, never half of one', () async {
+        Future<StarReply> reply(int failAt, int status) => GithubClient(
+          MockClient(
+            (req) async => req.url.queryParameters['page'] == '$failAt'
+                ? http.Response('{"message":"Not Found"}', status)
+                : http.Response(page(1), 200, headers: {'link': '<https://x/history?page=2>; rel="next"'}),
+          ),
+          token: 't',
+          retryDelay: Duration.zero,
+        ).starHistory('a/b', since: jan1, now: asked);
+
+        expect((await reply(1, 404)).history, isNull);
+        expect((await reply(2, 500)).history, isNull);
+      });
     });
   });
 }
