@@ -65,3 +65,21 @@ String monthYear(DateTime t) {
   final u = t.toUtc();
   return '${_months[u.month - 1]} ${u.year}';
 }
+
+const _monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// `March` for 3; [notAvailable] for null.
+String monthName(int? month) => month == null ? notAvailable : _monthNames[month - 1];
