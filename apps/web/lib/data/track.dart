@@ -12,8 +12,9 @@ extension type _PostHog._(JSObject _) implements JSObject {
 /// Sends a product event to PostHog. Does nothing on the server, and in
 /// preview and local builds, where PostHog isn't loaded.
 ///
-/// Never put package names or pasted text in [props]: people paste private
-/// pubspecs, so events carry counts only.
+/// Never put pasted text, or package names read from it, in [props]: people
+/// paste private pubspecs into Doctor, so its events carry counts only. The
+/// id of a public project page being viewed, as in Wrapped's events, is fine.
 void track(String event, [Map<String, Object> props = const {}]) {
   if (!kIsWeb) return;
   try {

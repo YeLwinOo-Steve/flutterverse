@@ -64,18 +64,26 @@ const _dark = {
   '--select-arrow': '#9AB3CF',
 };
 
+/// The dark tokens, for a block that is dark whatever the site theme is,
+/// such as the Wrapped stage.
+const darkTokens = _dark;
+
 /// Sets `data-theme` before first paint (saved choice, else the OS setting)
-/// and marks the intro as seen for this tab session.
+/// and marks the intro as seen for this tab session. The intro is also
+/// skipped on `/wrapped`: someone arriving from a shared card came for the
+/// story, not the splash. A `/wrapped/?p=` link also hides the landing
+/// page under it (`wr-pending`) until `WrappedFinder` takes over.
 const themeBootScript = '''
 (function(){var d=document.documentElement;try{var t=localStorage.getItem('fv-theme');
 if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
-d.dataset.theme=t;if(sessionStorage.getItem('fv-intro'))d.dataset.introSeen='1';}catch(e){d.dataset.theme='light';}})();''';
+d.dataset.theme=t;if(sessionStorage.getItem('fv-intro')||location.pathname.indexOf('/wrapped')===0)d.dataset.introSeen='1';
+if((location.pathname==='/wrapped'||location.pathname==='/wrapped/')&&/[?&]p=/.test(location.search))d.classList.add('wr-pending');}catch(e){d.dataset.theme='light';}})();''';
 
 Styles _frames(Map<String, String> props) => Styles(raw: props);
 
 final globalStyles = <StyleRule>[
   css.import(
-    'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap',
+    'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap',
   ),
   rule(':root', {..._light, 'color-scheme': 'light'}),
   rule(':root[data-theme="dark"]', {..._dark, 'color-scheme': 'dark'}),

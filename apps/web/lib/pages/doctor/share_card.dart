@@ -2,6 +2,7 @@ import 'package:fv_core/fv_core.dart';
 import 'package:universal_web/js_interop.dart';
 import 'package:universal_web/web.dart' as web;
 
+import '../../components/ui/canvas_text.dart';
 import 'doctor_data.dart';
 
 /// The share card's size: the same as `og.png`, so it previews well where
@@ -28,13 +29,8 @@ void downloadShareCard(DoctorReport report, {required String dataDate}) {
     ..height = _h;
   final c = canvas.getContext('2d') as web.CanvasRenderingContext2D;
 
-  void text(String s, num x, num y, {required String font, String color = _ink, String align = 'left'}) {
-    c
-      ..font = font
-      ..fillStyle = color.toJS
-      ..textAlign = align
-      ..fillText(s, x, y);
-  }
+  void text(String s, num x, num y, {required String font, String color = _ink, String align = 'left'}) =>
+      canvasText(c, s, x, y, font: font, color: color, align: align);
 
   c
     ..fillStyle = _bg.toJS
@@ -45,7 +41,7 @@ void downloadShareCard(DoctorReport report, {required String dataDate}) {
 
   text('PUBSPEC DOCTOR', _pad, 108, font: "500 22px 'Geist Mono',monospace", color: _accent);
   text(
-    _fit(c, report.project ?? 'My project', "600 52px 'Geist',sans-serif", 640),
+    fitText(c, report.project ?? 'My project', "600 52px 'Geist',sans-serif", 640),
     _pad,
     172,
     font: "600 52px 'Geist',sans-serif",
@@ -89,15 +85,4 @@ void downloadShareCard(DoctorReport report, {required String dataDate}) {
     ..href = canvas.toDataURL('image/png')
     ..download = '${report.project ?? 'pubspec'}-doctor.png'
     ..click();
-}
-
-/// [s], cut with an ellipsis to fit [maxWidth] pixels in [font].
-String _fit(web.CanvasRenderingContext2D c, String s, String font, num maxWidth) {
-  c.font = font;
-  if (c.measureText(s).width <= maxWidth) return s;
-  var out = s;
-  while (out.isNotEmpty && c.measureText('$out…').width > maxWidth) {
-    out = out.substring(0, out.length - 1);
-  }
-  return '$out…';
 }

@@ -21,6 +21,7 @@ class DetailPage extends StatelessComponent {
     required this.categories,
     required this.now,
     this.verdict,
+    this.wrapped,
     super.key,
   });
 
@@ -35,11 +36,14 @@ class DetailPage extends StatelessComponent {
   /// Pubspec Doctor's verdict, for a published package.
   final VerdictResult? verdict;
 
+  /// This year's Wrapped: its link and year, when the project has one.
+  final (String href, int year)? wrapped;
+
   @override
   Component build(BuildContext context) {
     final r = detail.row;
     return div(classes: 'detail', [
-      DetailHeader(row: r, categories: categories),
+      DetailHeader(row: r, categories: categories, wrapped: wrapped),
       KpiGrid(detail: detail, now: now),
       div(classes: 'detail-cols', [
         div(classes: 'detail-main', [

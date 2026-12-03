@@ -29,4 +29,10 @@ abstract final class DataRepo {
       return const DiscontinuedFile();
     }
   }
+
+  static Future<WrappedIndex> wrappedIndex() async => WrappedIndex.fromJson(await _get('wrapped/index.json'));
+
+  /// [id]'s Wrapped report, from its shard. Null when it has none.
+  static Future<WrappedReport?> wrappedReport(String id) async =>
+      WrappedShard.fromJson(await _get('wrapped/s/${wrappedShardOf(id)}.json')).reports[id];
 }

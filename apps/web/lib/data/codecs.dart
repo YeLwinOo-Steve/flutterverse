@@ -37,3 +37,11 @@ extension type JobsData(JobsFile file) implements JobsFile {
   @encoder
   Map<String, Object?> encode() => file.toJson();
 }
+
+extension type WrappedData(WrappedReport report) implements WrappedReport {
+  @decoder
+  static WrappedData decode(Map<String, Object?> json) => WrappedData(WrappedReport.fromJson(json));
+
+  @encoder
+  Map<String, Object?> encode() => report.toJson();
+}
