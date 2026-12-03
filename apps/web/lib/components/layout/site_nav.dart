@@ -9,14 +9,15 @@ import 'nav_more.dart';
 /// The bar's top-level destinations, in order.
 const navPrimary = [
   (key: 'trending', label: 'Trending', path: '/rankings', icon: Icons.trending),
+  (key: 'wrapped', label: 'Wrapped', path: '/wrapped', icon: Icons.star),
   (key: 'pub', label: 'pub.dev', path: '/pub', icon: Icons.box),
   (key: 'explore', label: 'Projects', path: '/projects', icon: Icons.layers),
   (key: 'jobs', label: 'Jobs', path: '/jobs', icon: Icons.briefcase),
-  (key: 'doctor', label: 'Doctor', path: '/doctor', icon: Icons.pulse),
 ];
 
 /// The destinations inside the bar's "More" dropdown.
 const navMore = [
+  (key: 'doctor', label: 'Doctor', path: '/doctor', icon: Icons.pulse),
   (key: 'hof', label: 'Hall of Fame', path: '/hall-of-fame', icon: Icons.trophy),
   (key: 'roadmap', label: 'Roadmap', path: '/roadmap', icon: Icons.roadmap),
   (key: 'about', label: 'About', path: '/about', icon: Icons.info),
@@ -35,6 +36,7 @@ String? navSection(String path) {
   if (path.startsWith('/projects') || path.startsWith('/p/') || path.startsWith('/categories')) return 'explore';
   if (path.startsWith('/doctor')) return 'doctor';
   if (path.startsWith('/jobs')) return 'jobs';
+  if (path.startsWith('/wrapped')) return 'wrapped';
   if (path.startsWith('/hall-of-fame')) return 'hof';
   if (path.startsWith('/roadmap')) return 'roadmap';
   if (path.startsWith('/about')) return 'about';

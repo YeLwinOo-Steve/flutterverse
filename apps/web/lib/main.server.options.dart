@@ -28,6 +28,8 @@ import 'package:fv_web/pages/projects/projects_view.dart' as _projects_view;
 import 'package:fv_web/pages/pub/pub_view.dart' as _pub_view;
 import 'package:fv_web/pages/rankings/rankings_view.dart' as _rankings_view;
 import 'package:fv_web/pages/roadmap/roadmap_view.dart' as _roadmap_view;
+import 'package:fv_web/pages/wrapped/wrapped_finder.dart' as _wrapped_finder;
+import 'package:fv_web/pages/wrapped/wrapped_story.dart' as _wrapped_story;
 
 /// Default [ServerOptions] for use with your Jaspr project.
 ///
@@ -109,6 +111,14 @@ ServerOptions get defaultServerOptions => ServerOptions(
       'roadmap_view',
       params: __roadmap_viewRoadmapView,
     ),
+    _wrapped_finder.WrappedFinder: ClientTarget<_wrapped_finder.WrappedFinder>(
+      'wrapped_finder',
+      params: __wrapped_finderWrappedFinder,
+    ),
+    _wrapped_story.WrappedStory: ClientTarget<_wrapped_story.WrappedStory>(
+      'wrapped_story',
+      params: __wrapped_storyWrappedStory,
+    ),
   },
   stylesId: 'main.css',
 );
@@ -167,3 +177,9 @@ Map<String, Object?> __roadmap_viewRoadmapView(_roadmap_view.RoadmapView c) => {
   'roadmap': _codecs.RoadmapData(c.roadmap).encode(),
   'knownProjects': c.knownProjects,
 };
+Map<String, Object?> __wrapped_finderWrappedFinder(
+  _wrapped_finder.WrappedFinder c,
+) => {'year': c.year, 'demo': c.demo};
+Map<String, Object?> __wrapped_storyWrappedStory(
+  _wrapped_story.WrappedStory c,
+) => {'report': _codecs.WrappedData(c.report).encode()};

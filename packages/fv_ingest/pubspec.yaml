@@ -11,6 +11,8 @@ executables:
   triage_nomination:
   jobs:
   validate_jobs:
+  wrapped_backfill:
+  wrapped:
 
 dependencies:
   args: ^2.7.0

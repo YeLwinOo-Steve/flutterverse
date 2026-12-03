@@ -1,0 +1,70 @@
+# Wrapped's slow data: each repo's star history and each package's release
+# dates, which the daily ingest doesn't collect. Run by hand, as often as it
+# takes: a run stops when the GitHub quota runs low and the next one picks up
+# where it left off. `fv_ingest:wrapped` (in ingest) turns what is stored
+# into reports.
+
+name: wrapped-backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: The year to collect
+        default: '2026'
+      star_limit:
+        description: Most repos to fetch star history for (blank for as many as the quota allows)
+        required: false
+      refresh:
+        description: Fetch again what is already stored
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+# Shares ingest's group: both rewrite the data branch's single commit.
+concurrency: ingest
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with: { sdk: 3.13.7 }   # see note in ingest.yml
+      - run: dart pub get
+
+      - name: Check out data branch
+        run: |
+          git fetch --depth=1 origin data
+          git worktree add -B data out FETCH_HEAD
+
+      - name: Backfill
+        env:
+          GITHUB_TOKEN: '${{ secrets.INGEST_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}'
+          YEAR: ${{ inputs.year }}
+          STAR_LIMIT: ${{ inputs.star_limit }}
+          REFRESH: ${{ inputs.refresh }}
+        run: |
+          args=(--data out/data --history out/history --year "$YEAR" --concurrency 4)
+          if [ -n "$STAR_LIMIT" ]; then args+=(--star-limit "$STAR_LIMIT"); fi
+          if [ "$REFRESH" = "true" ]; then args+=(--refresh); fi
+          dart run fv_ingest:wrapped_backfill "${args[@]}"
+
+      - name: Write reports
+        env: { YEAR: '${{ inputs.year }}' }
+        run: dart run fv_ingest:wrapped --data out/data --history out/history --year "$YEAR"
+
+      - name: Commit and push
+        working-directory: out
+        run: |
+          git config user.name fv-bot
+          git config user.email fv-bot@users.noreply.github.com
+          git add -A data history
+          if git diff --cached --quiet HEAD; then
+            echo "No changes"; exit 0
+          fi
+          commit=$(git commit-tree "$(git write-tree)" -m "data: $(date -u +%F)")
+          git push --force origin "$commit:refs/heads/data"

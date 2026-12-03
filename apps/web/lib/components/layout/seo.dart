@@ -20,6 +20,8 @@ class Seo extends StatelessComponent {
     required this.path,
     this.jsonLd = const [],
     this.noindex = false,
+    this.image,
+    this.imageAlt,
     super.key,
   });
 
@@ -33,10 +35,16 @@ class Seo extends StatelessComponent {
   final List<Map<String, Object?>> jsonLd;
   final bool noindex;
 
+  /// The share image's path, such as `/og/wrapped/dio.png` (1200×630). The
+  /// site's own card when null.
+  final String? image;
+  final String? imageAlt;
+
   @override
   Component build(BuildContext context) {
     final url = pageUrl(path);
     final desc = clip(description, 160);
+    final card = '$siteUrl${image ?? '/og.png'}';
     return Document.head(
       meta: {
         'description': desc,
@@ -44,7 +52,7 @@ class Seo extends StatelessComponent {
         'twitter:card': 'summary_large_image',
         'twitter:title': title,
         'twitter:description': desc,
-        'twitter:image': '$siteUrl/og.png',
+        'twitter:image': card,
       },
       children: [
         link(rel: 'canonical', href: url),
@@ -55,10 +63,10 @@ class Seo extends StatelessComponent {
           ('og:title', title),
           ('og:description', desc),
           ('og:url', url),
-          ('og:image', '$siteUrl/og.png'),
+          ('og:image', card),
           ('og:image:width', '1200'),
           ('og:image:height', '630'),
-          ('og:image:alt', 'Flutterverse: Flutter and Dart package rankings and trends'),
+          ('og:image:alt', imageAlt ?? 'Flutterverse: Flutter and Dart package rankings and trends'),
         ])
           meta(attributes: {'property': property, 'content': content}),
         for (final data in jsonLd)

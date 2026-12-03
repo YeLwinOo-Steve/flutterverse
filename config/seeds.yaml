@@ -137,7 +137,7 @@ projects:
   - { id: wonderous, kind: project, repo: gskinnerTeam/flutter-wonderous-app, sdk: Flutter, platforms: [iOS, Android, Web, macOS, Windows], categories: [ui, animation, open-source-app], related: [flutter_animate, rive, go_router] }
   # Flutter projects GitHub files under another language, so discovery misses them.
   - { id: flet, pub: flet, repo: flet-dev/flet, categories: [ui, developer-tooling] }
-  - { id: webf, pub: webf, repo: openwebf/webf, categories: [ui] }
+  - { id: webf, pub: webf, categories: [ui] }
   - { id: go-flutter, kind: project, repo: go-flutter-desktop/go-flutter, sdk: Flutter, platforms: [macOS, Windows, Linux], categories: [developer-tooling] }
   - { id: rustdesk, kind: project, repo: rustdesk/rustdesk, sdk: Flutter, platforms: [iOS, Android, macOS, Windows, Linux], categories: [open-source-app] }
   - { id: immich, kind: project, repo: immich-app/immich, sdk: Flutter, platforms: [iOS, Android], categories: [open-source-app, media] }

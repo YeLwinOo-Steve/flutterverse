@@ -139,6 +139,35 @@ class GithubClient {
     return ActivityReply(activity, pending: res.statusCode == 202, remaining: remaining);
   }
 
+  /// A repo's stars gained per day, back to the week holding [since] or to
+  /// the repo's first star, whichever is later (REST only). GitHub sends 30
+  /// weeks a page, newest first, and ignores `per_page`, so a year takes two
+  /// calls. Null history when the repo is gone or any page failed: half a
+  /// year would read as a year with no stars.
+  Future<StarReply> starHistory(
+    String repo, {
+    required DateTime since,
+    required DateTime now,
+    int maxPages = 40,
+  }) async {
+    final weeks = <Object?>[];
+    final sinceSeconds = since.toUtc().millisecondsSinceEpoch ~/ 1000;
+    int? remaining;
+    for (var page = 1; page <= maxPages; page++) {
+      final uri = Uri.parse('$restBase/repos/$repo/stargazers/history?page=$page');
+      final res = await withRetry(() => _http.get(uri, headers: _headers), baseDelay: retryDelay);
+      remaining = int.tryParse(res.headers['x-ratelimit-remaining'] ?? '') ?? remaining;
+      if (res.statusCode != 200) return StarReply(null, remaining: remaining);
+      final body = jsonDecode(res.body);
+      if (body is! List<Object?>) return StarReply(null, remaining: remaining);
+      weeks.addAll(body);
+      final oldest = body.isEmpty ? null : body.last;
+      final reached = oldest is Map<String, Object?> && ((oldest['week'] as num?)?.toInt() ?? 0) <= sinceSeconds;
+      if (body.isEmpty || reached || !(res.headers['link'] ?? '').contains('rel="next"')) break;
+    }
+    return StarReply(StarHistory.fromGithub(weeks, now, since: since), remaining: remaining);
+  }
+
   /// 52 weeks of zeros ending with the week of [now], in GitHub's shape.
   static List<Object?> _emptyYear(DateTime now) {
     final today = DateTime.utc(now.year, now.month, now.day);
@@ -331,6 +360,17 @@ class ActivityReply {
   /// Null when GitHub is still computing ([pending]) or the call failed.
   final CommitActivity? activity;
   final bool pending;
+
+  /// REST calls left in this hour's rate limit, when GitHub said.
+  final int? remaining;
+}
+
+/// What [GithubClient.starHistory] got back.
+class StarReply {
+  const StarReply(this.history, {this.remaining});
+
+  /// Null when the repo is gone, has no star history or a call failed.
+  final StarHistory? history;
 
   /// REST calls left in this hour's rate limit, when GitHub said.
   final int? remaining;

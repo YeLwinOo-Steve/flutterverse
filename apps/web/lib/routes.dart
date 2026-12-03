@@ -19,6 +19,8 @@ import 'pages/projects/projects_view.dart';
 import 'pages/pub/pub_view.dart';
 import 'pages/rankings/rankings_view.dart';
 import 'pages/roadmap/roadmap_view.dart';
+import 'pages/wrapped/story_data.dart';
+import 'pages/wrapped/wrapped_page.dart';
 
 String _title(String page) => '$page · $siteName';
 
@@ -32,12 +34,22 @@ Route _page(
   List<Map<String, Object?>> jsonLd = const [],
   RouteSettings? settings,
   bool noindex = false,
+  String? image,
+  String? imageAlt,
 }) => Route(
   path: path,
   title: title,
   settings: noindex ? null : settings ?? const RouteSettings(changeFreq: ChangeFreq.daily),
   builder: (_, _) => Component.fragment([
-    Seo(title: title, description: description, path: path, jsonLd: jsonLd, noindex: noindex),
+    Seo(
+      title: title,
+      description: description,
+      path: path,
+      jsonLd: jsonLd,
+      noindex: noindex,
+      image: image,
+      imageAlt: imageAlt,
+    ),
     builder(),
   ]),
 );
@@ -153,6 +165,20 @@ List<RouteBase> siteRoutes(SiteData data) {
           'databases, UI, animation, testing and more.',
       builder: () => ExploreView.summarize(index),
     ),
+    if (data.wrapped case final wrapped?) ...[
+      _page(
+        '/wrapped',
+        title: _title('Wrapped ${wrapped.year}: a Flutter project’s year in review'),
+        description:
+            'Flutterverse Wrapped ${wrapped.year}: the year of any Flutter or Dart package in stars, releases, '
+            'commits and downloads, as a short story with a card to share. Compare two side by side.',
+        jsonLd: [
+          breadcrumbs([('Flutterverse', '/'), ('Wrapped ${wrapped.year}', '/wrapped')]),
+        ],
+        builder: () => WrappedPage(index: wrapped),
+      ),
+      for (final report in data.wrappedReports.values) _wrapped(report),
+    ],
     for (final MapEntry(key: slug, value: label) in index.categories.entries) _category(data, slug, label),
     for (final MapEntry(key: id, value: detail) in data.details.entries) _detail(data, id, detail, byAuthor),
     _page(
@@ -246,7 +272,36 @@ Route _detail(SiteData data, String id, ProjectDetail detail, Map<String, List<P
       categories: data.index.categories,
       now: data.now,
       verdict: data.verdict(r),
+      wrapped: switch ((data.wrappedHref(id), data.wrapped)) {
+        (final href?, final wrapped?) => (href, wrapped.year),
+        _ => null,
+      },
     ),
+  );
+}
+
+/// `/wrapped/<id>`. Its share image is drawn by the deploy from the same
+/// card the page offers (`tool/wrapped_og.mjs`), which also puts the site's
+/// card there for any it couldn't draw.
+Route _wrapped(WrappedReport r) {
+  final path = '/wrapped/${r.id}';
+  final facts = [
+    for (final slide in slidesOf(r))
+      if (roundOf(slide) != null) '${copyOf(slide, r).big} ${copyOf(slide, r).label}',
+  ];
+  return _page(
+    path,
+    title: _title('${r.name} Wrapped ${r.year}${r.title == null ? '' : ': ${r.title!.label}'}'),
+    description:
+        '${r.name}’s ${r.year} on Flutterverse${facts.isEmpty ? '.' : ': ${facts.join(', ')}.'} '
+        'Play the story and share the card.',
+    image: '/og/wrapped/${r.id}.png',
+    imageAlt: '${r.name}’s ${r.year} Wrapped card',
+    settings: const RouteSettings(changeFreq: ChangeFreq.weekly),
+    jsonLd: [
+      breadcrumbs([('Flutterverse', '/'), ('Wrapped ${r.year}', '/wrapped'), (r.name, path)]),
+    ],
+    builder: () => WrappedStoryPage(report: r),
   );
 }
 

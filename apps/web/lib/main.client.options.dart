@@ -37,6 +37,10 @@ import 'package:fv_web/pages/rankings/rankings_view.dart'
     deferred as _rankings_view;
 import 'package:fv_web/pages/roadmap/roadmap_view.dart'
     deferred as _roadmap_view;
+import 'package:fv_web/pages/wrapped/wrapped_finder.dart'
+    deferred as _wrapped_finder;
+import 'package:fv_web/pages/wrapped/wrapped_story.dart'
+    deferred as _wrapped_story;
 
 /// Default [ClientOptions] for use with your Jaspr project.
 ///
@@ -168,6 +172,19 @@ ClientOptions get defaultClientOptions => ClientOptions(
         knownProjects: (p['knownProjects'] as List<Object?>).cast<String>(),
       ),
       loader: _roadmap_view.loadLibrary,
+    ),
+    'wrapped_finder': ClientLoader(
+      (p) => _wrapped_finder.WrappedFinder(
+        year: p['year'] as int,
+        demo: p['demo'] as String?,
+      ),
+      loader: _wrapped_finder.loadLibrary,
+    ),
+    'wrapped_story': ClientLoader(
+      (p) => _wrapped_story.WrappedStory(
+        report: _codecs.WrappedData.decode(p['report'] as Map<String, Object?>),
+      ),
+      loader: _wrapped_story.loadLibrary,
     ),
   },
 );

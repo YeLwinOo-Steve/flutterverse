@@ -11,10 +11,13 @@ import '../../styles/css.dart';
 
 /// Breadcrumb, identity, description, categories and outbound links.
 class DetailHeader extends StatelessComponent {
-  const DetailHeader({required this.row, required this.categories, super.key});
+  const DetailHeader({required this.row, required this.categories, this.wrapped, super.key});
 
   final ProjectRow row;
   final Map<String, String> categories;
+
+  /// The project's Wrapped link and its year, when it has one.
+  final (String href, int year)? wrapped;
 
   @override
   Component build(BuildContext context) {
@@ -43,6 +46,11 @@ class DetailHeader extends StatelessComponent {
           ]),
         ]),
         div(classes: 'detail-links', [
+          if (wrapped case (final href, final year)?)
+            a(href: href, classes: 'detail-link wrapped hover-border', [
+              const Icon(Icons.star, strokeWidth: 1.4),
+              .text('$year Wrapped'),
+            ]),
           if (r.repo != null) _link('https://github.com/${r.repo}', 'GitHub', const Icon(Icons.github, filled: true)),
           if (r.pub != null) ...[
             _link('https://pub.dev/packages/${r.pub}', 'pub.dev', span(classes: 'pub-favicon', [])),
