@@ -8,11 +8,9 @@ import 'card_spec.dart';
 enum ShareTarget {
   x('X', CardFormat.landscape),
   linkedin('LinkedIn', CardFormat.landscape),
-  bluesky('Bluesky', CardFormat.landscape),
   threads('Threads', CardFormat.square),
   reddit('Reddit', CardFormat.landscape),
-  whatsapp('WhatsApp', CardFormat.square),
-  telegram('Telegram', CardFormat.square);
+  whatsapp('WhatsApp', CardFormat.square);
 
   const ShareTarget(this.label, this.format);
   final String label;
@@ -27,11 +25,9 @@ enum ShareTarget {
     return switch (this) {
       x => Uri.https('x.com', '/intent/post', {'text': text, 'url': link}),
       linkedin => Uri.https('www.linkedin.com', '/sharing/share-offsite/', {'url': link}),
-      bluesky => Uri.https('bsky.app', '/intent/compose', {'text': both}),
       threads => Uri.https('www.threads.net', '/intent/post', {'text': both}),
       reddit => Uri.https('www.reddit.com', '/submit', {'url': link, 'title': text}),
       whatsapp => Uri.https('wa.me', '/', {'text': both}),
-      telegram => Uri.https('t.me', '/share/url', {'url': link, 'text': text}),
     };
   }
 }

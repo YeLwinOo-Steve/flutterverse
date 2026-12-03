@@ -42,6 +42,24 @@ String _state(int index, int current, int? previous, int? older, int move) {
   return index == older ? ' is-old' : '';
 }
 
+final _motionName = RegExp(r'\bwr[A-Z][A-Za-z]*');
+
+/// Rules for a [part] of a slide that animates in. One copy for each sweep
+/// class, each with its own keyframe names, so the parts keep playing while
+/// their slide is underneath (nothing half shown pops in) and play again
+/// from the start when the slide comes back.
+List<StyleRule> _on(String part, Map<String, String> raw) => [
+  for (var n = 0; n < 3; n++)
+    rule('.wr-sw$n $part', {
+      for (final MapEntry(:key, :value) in raw.entries) key: value.replaceAllMapped(_motionName, (m) => '${m[0]}$n'),
+    }),
+];
+
+/// The keyframes [_on] names: [name] once for each sweep class.
+List<StyleRule> _frames(String name, Map<String, Styles> frames) => [
+  for (var n = 0; n < 3; n++) css.keyframes('$name$n', frames),
+];
+
 Styles _delay(int ms) => Styles(raw: {'--d': '${ms}ms'});
 
 /// The frame every slide shares: one sentence with its number highlighted,
@@ -55,6 +73,7 @@ Component _slide({
   required String after,
   required Component? chart,
   required List<String> facts,
+  List<Component> chrome = const [],
   String? bigId,
   String extra = '',
 }) {
@@ -82,6 +101,7 @@ Component _slide({
           span([]),
         div(classes: 'wr-chart', [?chart]),
       ]),
+      ...chrome,
     ],
   );
 }
@@ -98,6 +118,7 @@ class StorySlideView extends StatelessComponent {
     this.previous,
     this.older,
     this.move = 0,
+    this.chrome = const [],
     super.key,
   });
 
@@ -107,6 +128,9 @@ class StorySlideView extends StatelessComponent {
   final int? previous, older;
   final int move;
 
+  /// The bars over the slide, drawn in its colors: see `StoryStage`.
+  final List<Component> chrome;
+
   @override
   Component build(BuildContext context) {
     final r = report;
@@ -115,6 +139,7 @@ class StorySlideView extends StatelessComponent {
       slide: slide,
       state: _state(index, current, previous, older, move),
       current: index == current,
+      chrome: chrome,
       extra: slide == StorySlide.verdict && r.title == null ? ' plain' : '',
       before: copy.say.$1,
       big: copy.big,
@@ -329,7 +354,7 @@ class StorySlideView extends StatelessComponent {
       'opacity': '.7',
     }),
 
-    // ---- Motion: only the slide in view animates ----------------------
+    // ---- Motion: a slide's parts animate in as it sweeps in ------------
     // The new color comes in behind a slanted edge, like the Flutter mark.
     // Three names for the one sweep: see [_state].
     for (var n = 0; n < 3; n++)
@@ -337,45 +362,46 @@ class StorySlideView extends StatelessComponent {
         'from': Styles(raw: {'clip-path': 'polygon(0 0, 0 0, -28% 100%, -28% 100%)'}),
         'to': Styles(raw: {'clip-path': 'polygon(0 0, 128% 0, 100% 100%, -28% 100%)'}),
       }),
-    rule('.is-on .wr-word', {
+    ..._on('.wr-dash i', {'animation': 'wrGrowX var(--time) linear both'}),
+    ..._on('.wr-word', {
       'animation': 'wrIn .5s cubic-bezier(.2,.8,.2,1) both',
       'animation-delay': 'calc(300ms + var(--d, 0ms))',
     }),
-    rule('.is-on .wr-num', {'animation': 'wrStamp .5s cubic-bezier(.2,1.4,.3,1) 380ms both'}),
-    rule('.is-on .wr-facts', {'animation': 'wrRule .6s cubic-bezier(.2,.8,.2,1) 600ms both'}),
-    rule('.is-on .wr-facts li', {
+    ..._on('.wr-num', {'animation': 'wrStamp .5s cubic-bezier(.2,1.4,.3,1) 380ms both'}),
+    ..._on('.wr-facts', {'animation': 'wrRule .6s cubic-bezier(.2,.8,.2,1) 600ms both'}),
+    ..._on('.wr-facts li', {
       'animation': 'wrIn .5s cubic-bezier(.2,.8,.2,1) both',
       'animation-delay': 'calc(300ms + var(--d, 0ms))',
     }),
-    css.keyframes('wrIn', {
+    ..._frames('wrIn', {
       'from': Styles(raw: {'opacity': '0', 'transform': 'translateY(.5em)'}),
     }),
-    css.keyframes('wrStamp', {
+    ..._frames('wrStamp', {
       'from': Styles(raw: {'opacity': '0', 'transform': 'scale(.6) rotate(-4deg)'}),
     }),
-    css.keyframes('wrRule', {
+    ..._frames('wrRule', {
       'from': Styles(raw: {'border-color': 'transparent'}),
     }),
-    css.keyframes('wrStack', {
+    ..._frames('wrStack', {
       '0%': Styles(raw: {'opacity': '0', 'transform': 'translateY(-240%)'}),
       '70%': Styles(raw: {'opacity': '1', 'transform': 'translateY(8%)'}),
       '100%': Styles(raw: {'opacity': '1', 'transform': 'none'}),
     }),
-    css.keyframes('wrGrowY', {
+    ..._frames('wrGrowY', {
       'from': Styles(raw: {'transform': 'scaleY(0)'}),
     }),
-    css.keyframes('wrGrowX', {
+    ..._frames('wrGrowX', {
       'from': Styles(raw: {'transform': 'scaleX(0)'}),
     }),
-    css.keyframes('wrPop', {
+    ..._frames('wrPop', {
       '0%': Styles(raw: {'opacity': '0', 'transform': 'scale(.2)'}),
       '70%': Styles(raw: {'opacity': '1', 'transform': 'scale(1.15)'}),
       '100%': Styles(raw: {'opacity': '1', 'transform': 'none'}),
     }),
-    css.keyframes('wrTurn', {
+    ..._frames('wrTurn', {
       'to': Styles(raw: {'transform': 'rotate(360deg)'}),
     }),
-    css.keyframes('wrMove', {
+    ..._frames('wrMove', {
       'from': Styles(raw: {'left': 'var(--from)'}),
       'to': Styles(raw: {'left': 'var(--to)'}),
     }),
@@ -389,7 +415,7 @@ class StorySlideView extends StatelessComponent {
       'color': 'transparent',
       '-webkit-text-stroke': 'max(1.5px, .18cqw) var(--fg)',
     }),
-    rule('.is-on .wr-open-year', {'animation': 'wrIn .8s cubic-bezier(.2,.8,.2,1) .45s both'}),
+    ..._on('.wr-open-year', {'animation': 'wrIn .8s cubic-bezier(.2,.8,.2,1) .45s both'}),
     rule('.wr-chev', {
       'position': 'relative',
       'flex': 'none',
@@ -407,7 +433,7 @@ class StorySlideView extends StatelessComponent {
     rule('.wr-chev i:nth-child(1)', {'top': '0'}),
     rule('.wr-chev i:nth-child(2)', {'top': '35%', 'left': '-30%', 'background': '#FFFFFF'}),
     rule('.wr-chev i:nth-child(3)', {'top': '70%'}),
-    rule('.is-on .wr-chev i', {
+    ..._on('.wr-chev i', {
       'animation': 'wrStack .7s cubic-bezier(.3,.9,.3,1) both',
       'animation-delay': 'var(--d, 0ms)',
     }),
@@ -429,7 +455,7 @@ class StorySlideView extends StatelessComponent {
       'background': 'color-mix(in srgb, var(--fg) 26%, transparent)',
     }),
     rule('.wr-col.hot i', {'background': 'var(--pop)'}),
-    rule('.is-on .wr-col i', {
+    ..._on('.wr-col i', {
       'animation': 'wrStack .55s cubic-bezier(.3,.9,.3,1) both',
       'animation-delay': 'calc(650ms + var(--d, 0ms))',
     }),
@@ -448,11 +474,11 @@ class StorySlideView extends StatelessComponent {
       'transform-origin': 'bottom',
     }),
     rule('.wr-ticks i.major', {'height': '100%', 'background': 'var(--pop)'}),
-    rule('.is-on .wr-ticks i', {
+    ..._on('.wr-ticks i', {
       'animation': 'wrTick .5s cubic-bezier(.2,1.4,.3,1) both',
       'animation-delay': 'calc(650ms + var(--d, 0ms))',
     }),
-    css.keyframes('wrTick', {
+    ..._frames('wrTick', {
       'from': Styles(raw: {'transform': 'translateX(-50%) scaleY(0)'}),
     }),
     rule('.wr-months', {'display': 'grid', 'grid-template-columns': 'repeat(12, 1fr)'}),
@@ -488,7 +514,7 @@ class StorySlideView extends StatelessComponent {
     rule('.wr-heat i.l2', {'background': 'color-mix(in srgb, var(--pop) 60%, transparent)'}),
     rule('.wr-heat i.l3', {'background': 'color-mix(in srgb, var(--pop) 82%, transparent)'}),
     rule('.wr-heat i.l4', {'background': 'var(--pop)'}),
-    rule('.is-on .wr-heat i:not(.gap)', {
+    ..._on('.wr-heat i:not(.gap)', {
       'animation': 'wrPop .4s ease both',
       'animation-delay': 'calc(650ms + var(--d, 0ms))',
     }),
@@ -508,7 +534,7 @@ class StorySlideView extends StatelessComponent {
       'transform-origin': 'bottom',
     }),
     rule('.wr-bars i.hot', {'background': 'var(--pop)'}),
-    rule('.is-on .wr-bars i', {
+    ..._on('.wr-bars i', {
       'animation': 'wrGrowY .7s cubic-bezier(.2,1.2,.3,1) both',
       'animation-delay': 'calc(650ms + var(--d, 0ms))',
     }),
@@ -536,7 +562,7 @@ class StorySlideView extends StatelessComponent {
     }),
     rule('.wr-was', {'background': 'var(--bg)', 'box-shadow': 'inset 0 0 0 3px var(--fg)'}),
     rule('.wr-now', {'left': 'var(--to)', 'background': 'var(--pop)'}),
-    rule('.is-on .wr-now', {'animation': 'wrMove 1.3s cubic-bezier(.6,0,.2,1) 700ms both'}),
+    ..._on('.wr-now', {'animation': 'wrMove 1.3s cubic-bezier(.6,0,.2,1) 700ms both'}),
     rule('.wr-track-ends', {'display': 'flex', 'justify-content': 'space-between'}),
 
     // ---- Verdict: the seal --------------------------------------------
@@ -548,7 +574,7 @@ class StorySlideView extends StatelessComponent {
       'clip-path':
           'polygon(50% 0,58% 13%,71% 5%,74% 20%,89% 18%,85% 33%,99% 39%,89% 50%,99% 61%,85% 67%,89% 82%,74% 80%,71% 95%,58% 87%,50% 100%,42% 87%,29% 95%,26% 80%,11% 82%,15% 67%,1% 61%,11% 50%,1% 39%,15% 33%,11% 18%,26% 20%,29% 5%,42% 13%)',
     }),
-    rule('.is-on .wr-seal', {'animation': 'wrPop .7s ease .6s both, wrTurn 26s linear infinite'}),
+    ..._on('.wr-seal', {'animation': 'wrPop .7s ease .6s both, wrTurn 26s linear infinite'}),
     // A hard year is told plainly: no seal, and the verdict isn't dressed up.
     rule('.wr-s-verdict.plain .wr-seal', {'display': 'none'}),
 
@@ -567,7 +593,7 @@ class StorySlideView extends StatelessComponent {
       rule('.wr-chart > .wr-seal', {'width': '52cqw'}),
     ]),
     css.media(MediaQuery.raw('(prefers-reduced-motion: reduce)'), [
-      rule('.wr-slide *, .wr-slide', {'animation': 'none !important'}),
+      rule('.wr-slide :not(.wr-dash > i), .wr-slide', {'animation': 'none !important'}),
     ]),
   ];
 }
@@ -583,6 +609,7 @@ class DuelSlideView extends StatelessComponent {
     this.previous,
     this.older,
     this.move = 0,
+    this.chrome = const [],
     super.key,
   });
 
@@ -591,6 +618,9 @@ class DuelSlideView extends StatelessComponent {
   final int index, current;
   final int? previous, older;
   final int move;
+
+  /// The bars over the slide, drawn in its colors: see `StoryStage`.
+  final List<Component> chrome;
 
   @override
   Component build(BuildContext context) {
@@ -606,6 +636,7 @@ class DuelSlideView extends StatelessComponent {
       slide: slide,
       state: _state(index, current, previous, older, move),
       current: index == current,
+      chrome: chrome,
       extra: ' wr-duel',
       before: say.before,
       big: say.big,
@@ -680,11 +711,11 @@ class DuelSlideView extends StatelessComponent {
       'opacity': '.6',
     }),
     rule('.wr-side.won .wr-side-num', {'opacity': '1'}),
-    rule('.is-on .wr-side', {
+    ..._on('.wr-side', {
       'animation': 'wrIn .5s cubic-bezier(.2,.8,.2,1) both',
       'animation-delay': 'calc(600ms + var(--d, 0ms))',
     }),
-    rule('.is-on .wr-side-bar i', {
+    ..._on('.wr-side-bar i', {
       'animation': 'wrGrowX .9s cubic-bezier(.2,.9,.2,1) both',
       'animation-delay': 'calc(800ms + var(--d, 0ms))',
     }),

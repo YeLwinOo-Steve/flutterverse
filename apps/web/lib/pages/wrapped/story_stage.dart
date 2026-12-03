@@ -99,6 +99,17 @@ class StoryStage extends StatefulComponent {
       '--wr-head': '52px',
       '--wr-foot': '32px',
     }),
+    // A story page arrives already drawn, and taking it over restarts every
+    // animation in it. So the first slide waits, as its bare color, and
+    // plays once instead of starting, cutting out and starting again.
+    rule('.wr-stage.is-cold .wr-slide', {'visibility': 'hidden'}),
+    // With no script the takeover never comes: step aside for the plain
+    // page underneath.
+    rule('.wr-stage.is-cold', {'animation': 'wrCold 0s linear 5s forwards'}),
+    css.keyframes('wrCold', {
+      'to': Styles(raw: {'visibility': 'hidden'}),
+    }),
+    rule('.wr-stage.is-cold .wr-slide, .wr-stage.is-cold .wr-slide *', {'animation': 'none !important'}),
     rule('.wr-top', {
       'position': 'absolute',
       'top': '0',
@@ -112,7 +123,6 @@ class StoryStage extends StatefulComponent {
       'font': mono(12),
       'letter-spacing': '0.08em',
       'text-transform': 'uppercase',
-      'transition': 'color .4s',
     }),
     rule('.wr-brand', {
       'color': 'inherit',
@@ -174,13 +184,9 @@ class StoryStage extends StatefulComponent {
       'background': 'color-mix(in srgb, var(--fg) 22%, transparent)',
     }),
     rule('.wr-dash.is-done', {'background': 'var(--pop)'}),
-    rule('.wr-dash i', {
-      'display': 'block',
-      'height': '100%',
-      'background': 'var(--pop)',
-      'transform-origin': 'left',
-      'animation': 'wrGrowX var(--time) linear both',
-    }),
+    // The dash fills from the slide's own motion rules (`wr-dash i` in
+    // story_slides.dart), so it starts over whenever the slide comes in.
+    rule('.wr-dash i', {'display': 'block', 'height': '100%', 'background': 'var(--pop)', 'transform-origin': 'left'}),
     rule('.wr-stage.is-paused .wr-dash i', {'animation-play-state': 'paused'}),
     rule('.wr-step', {
       'flex': 'none',
@@ -214,10 +220,15 @@ class _StoryStageState extends State<StoryStage> {
   int? _previous, _older;
   int _moves = 0;
   bool _paused = false;
+
+  /// False in the page as it is first sent, and until this has taken it
+  /// over: see `is-cold`.
+  bool _live = false;
   String? _notice;
   Timer? _noticeTimer, _countTimer, _clock;
   final _watch = Stopwatch();
   JSFunction? _onKey;
+  void Function()? _settle;
   double? _touchX;
   bool _finished = false;
 
@@ -244,6 +255,9 @@ class _StoryStageState extends State<StoryStage> {
       track('wrapped_viewed', {'id': _r.id, 'slides': _slides.length, 'paged': component.paged});
       if (rival != null) track('wrapped_compare', {'a': _r.id, 'b': rival.id});
     }
+    Timer.run(() {
+      if (mounted) setState(() => _live = true);
+    });
     _watch.start();
     _clock = Timer.periodic(const Duration(milliseconds: 100), (_) => _tick());
     _countUp();
@@ -300,6 +314,14 @@ class _StoryStageState extends State<StoryStage> {
   void _goTo(int index) {
     final next = index.clamp(0, _slides.length - 1);
     if (next == _i) return;
+    // Each slide has its own buttons: keep the keyboard on the same one.
+    final held = web.document.activeElement?.getAttribute('data-wr');
+    if (held != null) {
+      Timer(
+        const Duration(milliseconds: 60),
+        () => (web.document.querySelector('.is-on [data-wr="$held"]') as web.HTMLElement?)?.focus(),
+      );
+    }
     setState(() {
       _older = _previous;
       _previous = _i;
@@ -325,6 +347,9 @@ class _StoryStageState extends State<StoryStage> {
   /// Counts the slide's number up as it lands, after its setup line.
   void _countUp() {
     _countTimer?.cancel();
+    // A slide left mid count shows its real number while it is covered.
+    _settle?.call();
+    _settle = null;
     if (component.embedded || component.rival != null || prefersReducedMotion()) return;
     final copy = copyOf(_slide, _r);
     final count = copy.count;
@@ -335,6 +360,11 @@ class _StoryStageState extends State<StoryStage> {
     const wait = 420;
     final started = DateTime.now();
     var held = false;
+    _settle = () {
+      final el = web.document.getElementById('wr-big-$name') as web.HTMLElement?;
+      el?.textContent = format(value);
+      el?.style.minWidth = '';
+    };
     _countTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
       final el = web.document.getElementById('wr-big-$name') as web.HTMLElement?;
       if (el == null) return timer.cancel();
@@ -350,6 +380,7 @@ class _StoryStageState extends State<StoryStage> {
       el.textContent = format((value * eased).round());
       if (t >= 1) {
         el.style.minWidth = '';
+        _settle = null;
         timer.cancel();
       }
     });
@@ -457,10 +488,9 @@ class _StoryStageState extends State<StoryStage> {
     final rival = component.rival, duel = _duel;
     if (_onCard) return _cardStep();
     final colors = colorsOf(_slide);
-    final total = _slides.length;
-    String two(int n) => n.toString().padLeft(2, '0');
     return div(
-      classes: 'wr-stage${component.embedded ? ' embedded' : ''}${_paused ? ' is-paused' : ''}',
+      classes:
+          'wr-stage${component.embedded ? ' embedded' : ''}${_paused ? ' is-paused' : ''}${_live ? '' : ' is-cold'}',
       styles: Styles(
         raw: {
           '--bg': colors.bg,
@@ -481,6 +511,7 @@ class _StoryStageState extends State<StoryStage> {
               previous: _previous,
               older: _older,
               move: _moves,
+              chrome: _chrome(n),
             )
           else
             StorySlideView(
@@ -491,33 +522,8 @@ class _StoryStageState extends State<StoryStage> {
               previous: _previous,
               older: _older,
               move: _moves,
+              chrome: _chrome(n),
             ),
-        header(classes: 'wr-top', [
-          a(classes: 'wr-brand', href: '/wrapped', [
-            const .text('Wrapped '),
-            span(classes: 'wr-brand-year', [.text('${_r.year} ')]),
-            .text('· ${rival == null ? _r.name : '${_r.name} vs ${rival.name}'}'),
-          ]),
-          div(classes: 'wr-top-end', [
-            span(classes: 'wr-count', [
-              .text('${two(_i + 1)} / ${two(total)}'),
-              span(classes: 'wr-count-name', [.text(' · ${_slide.name}')]),
-            ]),
-            if (!component.embedded) ...[
-              button(classes: 'wr-pill', type: ButtonType.button, onClick: _togglePause, [
-                .text(_paused ? 'Play' : 'Pause'),
-              ]),
-              a(
-                classes: 'wr-pill',
-                href: _backHref,
-                attributes: {'aria-label': 'Close'},
-                [
-                  const Icon(Icons.close, size: 12),
-                ],
-              ),
-            ],
-          ]),
-        ]),
         if (component.embedded)
           a(
             classes: 'wr-zone',
@@ -525,39 +531,79 @@ class _StoryStageState extends State<StoryStage> {
             attributes: {'aria-label': 'Play ${_r.name}’s ${_r.year}'},
             [],
           ),
-        footer(classes: 'wr-steps', [
-          if (!component.embedded)
-            button(
-              classes: 'wr-step',
-              type: ButtonType.button,
-              disabled: _i == 0,
-              attributes: {'aria-label': 'Previous'},
-              onClick: () => _go(-1),
-              [const Icon(Icons.chevronLeft, size: 16)],
-            ),
-          div(
-            classes: 'wr-dashes',
-            attributes: {'aria-hidden': 'true'},
-            [
-              for (var n = 0; n < total; n++)
-                span(classes: 'wr-dash${n < _i ? ' is-done' : ''}', [
-                  // Keyed by the move, so the dash fills afresh each time.
-                  if (n == _i) i(key: ValueKey('dash-$_i-$_previous'), []),
-                ]),
-            ],
-          ),
-          if (!component.embedded)
-            button(
-              classes: 'wr-step',
-              type: ButtonType.button,
-              disabled: _i == total - 1,
-              attributes: {'aria-label': 'Next'},
-              onClick: () => _go(1),
-              [const Icon(Icons.chevronRight, size: 16)],
-            ),
-        ]),
       ],
     );
+  }
+
+  /// The bars over slide [n]: its place in the story and the way out on
+  /// top, the steps and their buttons below. Every slide carries its own,
+  /// in its own colors, so the bars change color behind the same slanted
+  /// edge as the slide does instead of all at once ahead of it.
+  List<Component> _chrome(int n) {
+    final rival = component.rival;
+    final total = _slides.length;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return [
+      header(classes: 'wr-top', [
+        a(classes: 'wr-brand', href: '/wrapped', [
+          const .text('Wrapped '),
+          span(classes: 'wr-brand-year', [.text('${_r.year} ')]),
+          .text('· ${rival == null ? _r.name : '${_r.name} vs ${rival.name}'}'),
+        ]),
+        div(classes: 'wr-top-end', [
+          span(classes: 'wr-count', [
+            .text('${two(n + 1)} / ${two(total)}'),
+            span(classes: 'wr-count-name', [.text(' · ${_slides[n].name}')]),
+          ]),
+          if (!component.embedded) ...[
+            button(
+              classes: 'wr-pill',
+              type: ButtonType.button,
+              attributes: {'data-wr': 'pause'},
+              onClick: _togglePause,
+              [
+                .text(_paused ? 'Play' : 'Pause'),
+              ],
+            ),
+            a(
+              classes: 'wr-pill',
+              href: _backHref,
+              attributes: {'aria-label': 'Close'},
+              [
+                const Icon(Icons.close, size: 12),
+              ],
+            ),
+          ],
+        ]),
+      ]),
+      footer(classes: 'wr-steps', [
+        if (!component.embedded)
+          button(
+            classes: 'wr-step',
+            type: ButtonType.button,
+            disabled: n == 0,
+            attributes: {'aria-label': 'Previous', 'data-wr': 'prev'},
+            onClick: () => _go(-1),
+            [const Icon(Icons.chevronLeft, size: 16)],
+          ),
+        div(
+          classes: 'wr-dashes',
+          attributes: {'aria-hidden': 'true'},
+          [
+            for (var d = 0; d < total; d++) span(classes: 'wr-dash${d < n ? ' is-done' : ''}', [if (d == n) i([])]),
+          ],
+        ),
+        if (!component.embedded)
+          button(
+            classes: 'wr-step',
+            type: ButtonType.button,
+            disabled: n == total - 1,
+            attributes: {'aria-label': 'Next', 'data-wr': 'next'},
+            onClick: () => _go(1),
+            [const Icon(Icons.chevronRight, size: 16)],
+          ),
+      ]),
+    ];
   }
 
   /// The last step: the card and its controls, on the same margins.
