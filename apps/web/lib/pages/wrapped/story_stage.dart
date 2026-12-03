@@ -36,7 +36,7 @@ bool prefersReducedMotion() {
 
 /// A Wrapped story: full-screen slides of flat, loud color that play by
 /// themselves, each one sentence around its number, and the share card at
-/// the end. With a [rival] it's a head to head. Tap, swipe or use
+/// the end. With a [rival] it's a head to head. Swipe, press the step buttons or use
 /// the arrow keys to step; the pause button holds a slide.
 ///
 /// Not an island itself: `WrappedStory` and `WrappedFinder` wrap it.
@@ -147,20 +147,8 @@ class StoryStage extends StatefulComponent {
     }),
     rule('.wr-pill:hover', {'background': 'color-mix(in srgb, currentColor 14%, transparent)', 'color': 'inherit'}),
     rule('a.wr-pill', {'padding': '0'}),
-    // Tapping the left third goes back, the rest goes on.
-    rule('.wr-zone', {
-      'position': 'absolute',
-      'top': 'var(--wr-head)',
-      'bottom': 'var(--wr-foot)',
-      'z-index': '4',
-      'background': 'none',
-      'border': '0',
-      'padding': '0',
-      'cursor': 'pointer',
-    }),
-    rule('.wr-zone.prev', {'left': '0', 'width': '30%', 'cursor': 'w-resize'}),
-    rule('.wr-zone.next', {'right': '0', 'width': '70%', 'cursor': 'e-resize'}),
-    rule('.wr-stage.embedded .wr-zone.next', {'width': '100%', 'top': '0', 'bottom': '0', 'cursor': 'pointer'}),
+    // The sample is one big link to the full story.
+    rule('.wr-zone', {'position': 'absolute', 'inset': '0', 'z-index': '4'}),
     rule('.wr-zone:focus-visible', {'outline': '2px solid currentColor', 'outline-offset': '-8px'}),
     // Along the bottom: a dash for each step, between the buttons that
     // step back and on.
@@ -223,7 +211,8 @@ class _StoryStageState extends State<StoryStage> {
   late final WrappedDuel? _duel;
   late CardSpec _spec;
   int _i = 0;
-  int? _previous;
+  int? _previous, _older;
+  int _moves = 0;
   bool _paused = false;
   String? _notice;
   Timer? _noticeTimer, _countTimer, _clock;
@@ -312,7 +301,9 @@ class _StoryStageState extends State<StoryStage> {
     final next = index.clamp(0, _slides.length - 1);
     if (next == _i) return;
     setState(() {
+      _older = _previous;
       _previous = _i;
+      _moves++;
       _i = next;
       _paused = false;
     });
@@ -343,11 +334,24 @@ class _StoryStageState extends State<StoryStage> {
     // The number is stamped in just after the color sweeps over.
     const wait = 420;
     final started = DateTime.now();
+    var held = false;
     _countTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
+      final el = web.document.getElementById('wr-big-$name') as web.HTMLElement?;
+      if (el == null) return timer.cancel();
+      // Hold the number's final width while it counts, so the sentence
+      // around it doesn't reflow (and rewrap) on the way up.
+      if (!held) {
+        held = true;
+        el.textContent = format(value);
+        el.style.minWidth = '${el.offsetWidth}px';
+      }
       final t = ((DateTime.now().difference(started).inMilliseconds - wait) / 1100).clamp(0.0, 1.0);
       final eased = 1 - (1 - t) * (1 - t) * (1 - t);
-      web.document.getElementById('wr-big-$name')?.textContent = format((value * eased).round());
-      if (t >= 1) timer.cancel();
+      el.textContent = format((value * eased).round());
+      if (t >= 1) {
+        el.style.minWidth = '';
+        timer.cancel();
+      }
     });
   }
 
@@ -441,11 +445,10 @@ class _StoryStageState extends State<StoryStage> {
         _touchX = x;
       } else if (_touchX != null && x != null && (x - _touchX!).abs() > 48 && _slide != StorySlide.card) {
         _go(x < _touchX! ? 1 : -1);
-        // The tap zones would count the lifted finger as a tap too.
         e.preventDefault();
       }
     } on Object {
-      // No touch details: the tap zones still work.
+      // No touch details: the buttons and keys still work.
     }
   }
 
@@ -470,9 +473,25 @@ class _StoryStageState extends State<StoryStage> {
       [
         for (final (n, slide) in _slides.indexed)
           if (duel != null)
-            DuelSlideView(slide: slide, duel: duel, index: n, current: _i, previous: _previous)
+            DuelSlideView(
+              slide: slide,
+              duel: duel,
+              index: n,
+              current: _i,
+              previous: _previous,
+              older: _older,
+              move: _moves,
+            )
           else
-            StorySlideView(slide: slide, report: _r, index: n, current: _i, previous: _previous),
+            StorySlideView(
+              slide: slide,
+              report: _r,
+              index: n,
+              current: _i,
+              previous: _previous,
+              older: _older,
+              move: _moves,
+            ),
         header(classes: 'wr-top', [
           a(classes: 'wr-brand', href: '/wrapped', [
             const .text('Wrapped '),
@@ -499,26 +518,9 @@ class _StoryStageState extends State<StoryStage> {
             ],
           ]),
         ]),
-        if (!component.embedded) ...[
-          button(
-            classes: 'wr-zone prev',
-            type: ButtonType.button,
-            // The buttons below do the same for keyboards and readers.
-            attributes: {'aria-hidden': 'true', 'tabindex': '-1'},
-            onClick: () => _go(-1),
-            [],
-          ),
-          button(
-            classes: 'wr-zone next',
-            type: ButtonType.button,
-            // The buttons below do the same for keyboards and readers.
-            attributes: {'aria-hidden': 'true', 'tabindex': '-1'},
-            onClick: () => _go(1),
-            [],
-          ),
-        ] else
+        if (component.embedded)
           a(
-            classes: 'wr-zone next',
+            classes: 'wr-zone',
             href: wrappedPath(_r.id, paged: component.paged, versus: rival?.id),
             attributes: {'aria-label': 'Play ${_r.name}’s ${_r.year}'},
             [],

@@ -26,10 +26,21 @@ SlideColors colorsOf(StorySlide slide) => switch (slide) {
 
 const _months = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
-/// `is-on` for the slide being shown; `is-under` for the one it replaced,
-/// which stays in view beneath while the new color sweeps over it.
-String _state(int index, int current, int? previous) =>
-    index == current ? ' is-on' : (index == previous ? ' is-under' : '');
+/// Where a slide sits in the stack. `is-on` is the one being shown;
+/// `is-under` the one it replaced, which stays in view beneath while the new
+/// color sweeps over it; `is-old` the one before that, kept so a quick
+/// second step doesn't uncover a bare background.
+///
+/// The slide being shown also takes one of three sweep classes, by [move]
+/// (how many steps have been taken), and keeps it while it is underneath.
+/// So a slide stepped past mid-sweep finishes its sweep instead of snapping
+/// to full, and a slide that comes back always gets a different class than
+/// it last had, which starts its sweep afresh.
+String _state(int index, int current, int? previous, int? older, int move) {
+  if (index == current) return ' is-on wr-sw${move % 3}';
+  if (index == previous) return ' is-under wr-sw${(move - 1) % 3}';
+  return index == older ? ' is-old' : '';
+}
 
 Styles _delay(int ms) => Styles(raw: {'--d': '${ms}ms'});
 
@@ -85,13 +96,16 @@ class StorySlideView extends StatelessComponent {
     required this.index,
     required this.current,
     this.previous,
+    this.older,
+    this.move = 0,
     super.key,
   });
 
   final StorySlide slide;
   final WrappedReport report;
   final int index, current;
-  final int? previous;
+  final int? previous, older;
+  final int move;
 
   @override
   Component build(BuildContext context) {
@@ -99,7 +113,7 @@ class StorySlideView extends StatelessComponent {
     final copy = copyOf(slide, r);
     return _slide(
       slide: slide,
-      state: _state(index, current, previous),
+      state: _state(index, current, previous, older, move),
       current: index == current,
       extra: slide == StorySlide.verdict && r.title == null ? ' plain' : '',
       before: copy.say.$1,
@@ -262,12 +276,10 @@ class StorySlideView extends StatelessComponent {
       'visibility': 'hidden',
       'overflow': 'hidden',
     }),
+    rule('.wr-slide.is-old', {'visibility': 'visible', 'z-index': '0'}),
     rule('.wr-slide.is-under', {'visibility': 'visible', 'z-index': '1'}),
-    rule('.wr-slide.is-on', {
-      'visibility': 'visible',
-      'z-index': '2',
-      'animation': 'wrSweep .7s cubic-bezier(.7,0,.2,1) both',
-    }),
+    rule('.wr-slide.is-on', {'visibility': 'visible', 'z-index': '2'}),
+    for (var n = 0; n < 3; n++) rule('.wr-slide.wr-sw$n', {'animation': 'wrSweep$n .7s cubic-bezier(.7,0,.2,1) both'}),
     rule('.wr-say', {
       'margin': '0',
       'max-width': '17ch',
@@ -287,6 +299,7 @@ class StorySlideView extends StatelessComponent {
       'background': 'var(--pop)',
       'color': 'var(--on-pop)',
       'font-variant-numeric': 'tabular-nums',
+      'text-align': 'center',
       'transform-origin': 'left center',
     }),
     // Facts and picture share a baseline: the bottom of the floor.
@@ -318,10 +331,12 @@ class StorySlideView extends StatelessComponent {
 
     // ---- Motion: only the slide in view animates ----------------------
     // The new color comes in behind a slanted edge, like the Flutter mark.
-    css.keyframes('wrSweep', {
-      'from': Styles(raw: {'clip-path': 'polygon(0 0, 0 0, -28% 100%, -28% 100%)'}),
-      'to': Styles(raw: {'clip-path': 'polygon(0 0, 128% 0, 100% 100%, -28% 100%)'}),
-    }),
+    // Three names for the one sweep: see [_state].
+    for (var n = 0; n < 3; n++)
+      css.keyframes('wrSweep$n', {
+        'from': Styles(raw: {'clip-path': 'polygon(0 0, 0 0, -28% 100%, -28% 100%)'}),
+        'to': Styles(raw: {'clip-path': 'polygon(0 0, 128% 0, 100% 100%, -28% 100%)'}),
+      }),
     rule('.is-on .wr-word', {
       'animation': 'wrIn .5s cubic-bezier(.2,.8,.2,1) both',
       'animation-delay': 'calc(300ms + var(--d, 0ms))',
@@ -552,7 +567,7 @@ class StorySlideView extends StatelessComponent {
       rule('.wr-chart > .wr-seal', {'width': '52cqw'}),
     ]),
     css.media(MediaQuery.raw('(prefers-reduced-motion: reduce)'), [
-      rule('.wr-slide *, .wr-slide.is-on', {'animation': 'none !important'}),
+      rule('.wr-slide *, .wr-slide', {'animation': 'none !important'}),
     ]),
   ];
 }
@@ -566,13 +581,16 @@ class DuelSlideView extends StatelessComponent {
     required this.index,
     required this.current,
     this.previous,
+    this.older,
+    this.move = 0,
     super.key,
   });
 
   final StorySlide slide;
   final WrappedDuel duel;
   final int index, current;
-  final int? previous;
+  final int? previous, older;
+  final int move;
 
   @override
   Component build(BuildContext context) {
@@ -586,7 +604,7 @@ class DuelSlideView extends StatelessComponent {
     final winner = result ? (sa == sb ? null : (sa > sb ? 0 : 1)) : (round == null ? null : duel.winner(round));
     return _slide(
       slide: slide,
-      state: _state(index, current, previous),
+      state: _state(index, current, previous, older, move),
       current: index == current,
       extra: ' wr-duel',
       before: say.before,
