@@ -3,7 +3,7 @@ name: deploy-web
 on:
   push:
     branches: [main]
-    paths: ['apps/web/**', 'packages/fv_core/**', 'pubspec.yaml', 'tool/wrapped_og.mjs']
+    paths: ['apps/web/**', 'packages/fv_core/**', 'pubspec.yaml', 'tool/wrapped_og.mjs', 'tool/hof_og.mjs', 'tool/og_lib.mjs']
   workflow_run:
     workflows: [ingest, wrapped-backfill]
     types: [completed]
@@ -66,6 +66,16 @@ jobs:
           node tool/wrapped_og.mjs apps/web/build/jaspr
       - if: steps.wrapped_og.outcome == 'failure'
         run: node tool/wrapped_og.mjs apps/web/build/jaspr --fallback-only
+      # The same for each Hall of Fame profile page, screenshotted from the
+      # card the page carries. Uses the puppeteer-core installed above.
+      - name: Hall of Fame share images
+        id: hof_og
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-audit --no-fund puppeteer-core@23
+          node tool/hof_og.mjs apps/web/build/jaspr
+      - if: steps.hof_og.outcome == 'failure'
+        run: node tool/hof_og.mjs apps/web/build/jaspr --fallback-only
       # Per-project JSON only feeds the build; leaving it out keeps the
       # deploy well under Cloudflare Pages' 20,000-file limit.
       - run: rm -rf apps/web/build/jaspr/data/p

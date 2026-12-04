@@ -9,6 +9,7 @@ import '../../styles/css.dart';
 import 'developer_card.dart';
 import 'hof_pager.dart';
 import 'hof_search.dart';
+import 'hof_share.dart';
 import 'inductee_card.dart';
 
 /// `/hall-of-fame`. The propose buttons open dialogs hosted by
@@ -62,6 +63,7 @@ class HofPage extends StatelessComponent {
           DeveloperCard(
             developer: d,
             projects: [for (final id in d.projects) ?data.row(id)],
+            share: developerShare(d, edition!.year),
             hidden: i >= _devsPerPage,
           ),
       ]),
@@ -77,7 +79,13 @@ class HofPage extends StatelessComponent {
         ),
       ),
       _grid('projects', 'cell-grid inductees', _projectsPerPage, [
-        for (final (i, (e, row)) in inductees.indexed) InducteeCard(entry: e, row: row, hidden: i >= _projectsPerPage),
+        for (final (i, (e, row)) in inductees.indexed)
+          InducteeCard(
+            entry: e,
+            row: row,
+            share: projectShare(e, row.name, edition!.year),
+            hidden: i >= _projectsPerPage,
+          ),
       ]),
     ]);
   }

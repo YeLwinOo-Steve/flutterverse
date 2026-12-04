@@ -6,15 +6,21 @@ import '../../components/ui/icon.dart';
 import '../../components/ui/icons.dart';
 import '../../styles/css.dart';
 import 'hof_filter.dart';
+import 'hof_share.dart';
+import 'share_links.dart';
 
 /// A Hall of Fame developer with their GitHub stats and best-known repos.
 class DeveloperCard extends StatelessComponent {
-  const DeveloperCard({required this.developer, required this.projects, this.hidden = false, super.key});
+  const DeveloperCard({required this.developer, required this.projects, this.share, this.hidden = false, super.key});
 
   final HallOfFameDeveloper developer;
 
   /// Rows for [HallOfFameDeveloper.projects] that are tracked.
   final List<ProjectRow> projects;
+
+  /// Adds the share links and a link to the profile page. Null on the
+  /// profile page itself, which has its own.
+  final HofShare? share;
 
   /// Pre-rendered off its first page; `HofPager` shows it.
   final bool hidden;
@@ -98,6 +104,11 @@ class DeveloperCard extends StatelessComponent {
             attributes: {'rel': 'noopener'},
             [const Icon(Icons.github, filled: true), .text('View on GitHub')],
           ),
+          if (share case final s?)
+            div(classes: 'hof-card-share', [
+              ShareLinks(share: s, name: d.name),
+              a(href: s.path, classes: 'link-more', [.text('Profile →')]),
+            ]),
         ]),
       ],
     );
@@ -190,8 +201,14 @@ class DeveloperCard extends StatelessComponent {
       'color': 'var(--muted)',
       'white-space': 'nowrap',
     }),
-    rule('.dev-cta', {'padding': '20px 24px 24px', 'margin-top': 'auto'}),
-    rule('.dev-cta a', {
+    rule('.dev-cta', {
+      'padding': '20px 24px 24px',
+      'margin-top': 'auto',
+      'display': 'flex',
+      'flex-direction': 'column',
+      'gap': '16px',
+    }),
+    rule('.dev-cta > a', {
       'height': '40px',
       'display': 'flex',
       'align-items': 'center',
@@ -203,7 +220,7 @@ class DeveloperCard extends StatelessComponent {
       'font-size': '14px',
       'font-weight': '500',
     }),
-    rule('.dev-cta a:hover', {'border-color': 'var(--ink)', 'color': 'var(--ink)'}),
+    rule('.dev-cta > a:hover', {'border-color': 'var(--ink)', 'color': 'var(--ink)'}),
     // In memoriam: a quieter card, with the portrait in black and white.
     rule('.dev-card.memorial', {'background': 'var(--surface2)'}),
     rule('.dev-card.memorial .dev-avatar', {'filter': 'grayscale(1)'}),
