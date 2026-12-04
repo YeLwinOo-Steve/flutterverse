@@ -7,12 +7,18 @@ import 'components/layout/seo.dart';
 import 'data/author.dart';
 import 'data/full_index.dart';
 import 'data/site_data.dart';
+import 'data/view.dart';
 import 'pages/about/about_page.dart';
 import 'pages/detail/detail_page.dart';
 import 'pages/doctor/doctor_page.dart';
 import 'pages/explore/category_page.dart';
 import 'pages/explore/explore_view.dart';
+import 'pages/hof/developer_card.dart';
 import 'pages/hof/hof_page.dart';
+import 'pages/hof/hof_share.dart';
+import 'pages/hof/inductee_card.dart';
+import 'pages/hof/og_card.dart';
+import 'pages/hof/profile_page.dart';
 import 'pages/home/home_page.dart';
 import 'pages/jobs/jobs_page.dart';
 import 'pages/projects/projects_view.dart';
@@ -138,6 +144,11 @@ List<RouteBase> siteRoutes(SiteData data) {
       ],
       builder: () => HofPage(data),
     ),
+    if (edition != null) ...[
+      for (final d in edition.developers) _hofDeveloper(data, d, edition.year),
+      for (final e in edition.projects)
+        if (data.row(e.id) case final row?) _hofProject(e, row, edition.year),
+    ],
     _page(
       '/roadmap',
       title: _title('Flutter & Dart learning roadmap'),
@@ -276,6 +287,73 @@ Route _detail(SiteData data, String id, ProjectDetail detail, Map<String, List<P
         (final href?, final wrapped?) => (href, wrapped.year),
         _ => null,
       },
+    ),
+  );
+}
+
+/// `/hall-of-fame/dev/<handle>`: a developer's card on a page of its own,
+/// so a shared link has their name and picture in its preview. The image is
+/// drawn by the deploy from the page's `HofOgCard` (`tool/hof_og.mjs`).
+Route _hofDeveloper(SiteData data, HallOfFameDeveloper d, int year) {
+  final share = developerShare(d, year);
+  final projects = [for (final id in d.projects) ?data.row(id)];
+  return _page(
+    share.path,
+    title: _title('${d.name}: Flutter Hall of Fame $year'),
+    description: '${d.name} (@${d.handle}) is in the Flutterverse Hall of Fame $year as ${d.category}. ${d.tagline}',
+    image: share.image,
+    imageAlt: '${d.name}, ${d.category}, in the Flutterverse Hall of Fame $year',
+    settings: const RouteSettings(changeFreq: ChangeFreq.monthly),
+    jsonLd: [
+      breadcrumbs([('Flutterverse', '/'), ('Hall of Fame', '/hall-of-fame'), (d.name, share.path)]),
+    ],
+    builder: () => HofProfilePage(
+      year: year,
+      name: d.name,
+      share: share,
+      card: DeveloperCard(developer: d, projects: projects),
+      og: HofOgCard(
+        year: year,
+        name: d.name,
+        sub: '@${d.handle}',
+        category: d.category,
+        text: d.tagline,
+        imageUrl: 'https://github.com/${d.handle}.png?size=400',
+        round: true,
+        memorial: d.memorial,
+      ),
+    ),
+  );
+}
+
+/// `/hall-of-fame/project/<id>`: the same for an inducted project.
+Route _hofProject(HallOfFameProject e, ProjectRow row, int year) {
+  final share = projectShare(e, row.name, year);
+  return _page(
+    share.path,
+    title: _title('${row.name}: Flutter Hall of Fame $year'),
+    description: '${row.name} is in the Flutterverse Hall of Fame $year as ${e.category}. ${e.reason}',
+    image: share.image,
+    imageAlt: '${row.name}, ${e.category}, in the Flutterverse Hall of Fame $year',
+    settings: const RouteSettings(changeFreq: ChangeFreq.monthly),
+    jsonLd: [
+      breadcrumbs([('Flutterverse', '/'), ('Hall of Fame', '/hall-of-fame'), (row.name, share.path)]),
+    ],
+    builder: () => HofProfilePage(
+      year: year,
+      name: row.name,
+      share: share,
+      card: InducteeCard(entry: e, row: row),
+      og: HofOgCard(
+        year: year,
+        name: row.name,
+        sub: row.owner,
+        category: e.category,
+        text: e.reason,
+        imageUrl: row.avatarUrl,
+        initials: row.initials,
+        color: row.logoColor,
+      ),
     ),
   );
 }

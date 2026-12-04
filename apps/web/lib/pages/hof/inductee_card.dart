@@ -6,13 +6,19 @@ import '../../components/ui/project_logo.dart';
 import '../../data/view.dart';
 import '../../styles/css.dart';
 import 'hof_filter.dart';
+import 'hof_share.dart';
+import 'share_links.dart';
 
 /// A Hall of Fame project with its award and the editors' reasoning.
 class InducteeCard extends StatelessComponent {
-  const InducteeCard({required this.entry, required this.row, this.hidden = false, super.key});
+  const InducteeCard({required this.entry, required this.row, this.share, this.hidden = false, super.key});
 
   final HallOfFameProject entry;
   final ProjectRow row;
+
+  /// Adds the share links and a link to the profile page. Null on the
+  /// profile page itself, which has its own.
+  final HofShare? share;
 
   /// Pre-rendered off its first page; `HofPager` shows it.
   final bool hidden;
@@ -46,6 +52,11 @@ class InducteeCard extends StatelessComponent {
           span(classes: 'inductee-stat', [.text(stat)]),
           a(href: r.path, classes: 'link-more', [.text('View →')]),
         ]),
+        if (share case final s?)
+          div(classes: 'hof-card-share', [
+            ShareLinks(share: s, name: r.name),
+            a(href: s.path, classes: 'link-more', [.text('Profile →')]),
+          ]),
       ],
     );
   }
@@ -72,6 +83,13 @@ class InducteeCard extends StatelessComponent {
       'margin-top': 'auto',
       'padding-top': '6px',
     }),
+    rule('.hof-card-share', {
+      'display': 'flex',
+      'justify-content': 'space-between',
+      'align-items': 'center',
+      'gap': '12px',
+    }),
+    rule('.inductee > .hof-card-share', {'padding-top': '12px', 'border-top': '1px solid var(--line)'}),
     rule('.inductee-stat', {'font': mono(13, weight: 400), 'color': 'var(--muted)'}),
   ];
 }
