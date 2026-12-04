@@ -168,6 +168,9 @@ projects:
   - { id: team-spotube-spotube, kind: project, repo: team-spotube/spotube, sdk: Flutter, categories: [open-source-app, media] }
   - { id: krille-chan-fluffychat, kind: project, repo: krille-chan/fluffychat, sdk: Flutter, categories: [open-source-app] }
   - { id: solido-awesome-flutter, kind: project, repo: Solido/awesome-flutter, sdk: Flutter, categories: [utilities] }
+  - { id: injectable, pub: injectable, repo: Milad-Akarie/injectable, categories: [dependency-injection, code-generation], related: [get_it, auto_route] }
+  - { id: file_picker, pub: file_picker, repo: vicajilau/flutter_file_picker, categories: [media, device] }
+  - { id: flutter-ml-google_ml_kit_flutter, kind: project, repo: flutter-ml/google_ml_kit_flutter, sdk: Flutter, platforms: [iOS, Android], categories: [ai, device] }
 
 # The current Hall of Fame edition. Reasons are editorial; keep them factual.
 hall_of_fame:
@@ -202,6 +205,7 @@ hall_of_fame:
     - { id: rustdesk, category: Best Desktop App, reason: "An open-source remote desktop whose cross-platform UI is Flutter." }
     - { id: solido-awesome-flutter, category: Community Resource, reason: "The canonical curated list of Flutter libraries, tools and tutorials." }
     - { id: team-spotube-spotube, category: Best Media App, reason: "An open-source music client showing Flutter on every desktop and mobile platform." }
+    - { id: flutter-ml-google_ml_kit_flutter, category: On-Device ML, reason: "Brings Google's standalone ML Kit to Flutter as a family of plugins, from text recognition to barcode scanning." }
   developers:
     - { handle: dnfield, name: Dan Field, category: In Memoriam, memorial: true, tagline: "On the Flutter team from 2018 until his death in 2024. Author of flutter_svg and vector_graphics, which still render images in countless apps. Rest in peace, Dan.", projects: [flutter_svg, vector_graphics] }
     - { handle: felangel, name: Felix Angelov, category: Most Influential, tagline: "Creator of the bloc state management library.", projects: [flutter_bloc, mocktail] }
@@ -237,3 +241,5 @@ hall_of_fame:
     - { handle: bdlukaa, name: Bruno D'Luka, category: Desktop Design, tagline: "Creator of fluent_ui.", projects: [fluent_ui] }
     - { handle: bizz84, name: Andrea Bizzotto, category: Educator, tagline: "Creator of Code With Andrea." }
     - { handle: MarkOSullivan94, name: Mark O'Sullivan, category: Everyday Tooling, tagline: "Lead maintainer of flutter_launcher_icons since its first release in 2017.", projects: [flutter_launcher_icons] }
+    - { handle: Milad-Akarie, name: Milad Akarie, category: Code Generation, tagline: "Creator of auto_route and injectable.", projects: [auto_route, injectable] }
+    - { handle: vicajilau, name: Victor Carreras, category: Plugin Steward, tagline: "Lead maintainer of file_picker, one of the most downloaded Flutter plugins.", projects: [file_picker] }
