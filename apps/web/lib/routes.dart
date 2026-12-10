@@ -60,9 +60,16 @@ Route _page(
   ]),
 );
 
+final _routesOf = Expando<List<RouteBase>>();
+
 /// Every pre-rendered route. Static generation can't use path params, so
 /// detail and category pages get one route each.
-List<RouteBase> siteRoutes(SiteData data) {
+///
+/// Built once per [data]: the app is rendered again for every page, and
+/// building some 11,000 routes each time made the build take over an hour.
+List<RouteBase> siteRoutes(SiteData data) => _routesOf[data] ??= _buildRoutes(data);
+
+List<RouteBase> _buildRoutes(SiteData data) {
   final index = data.index;
   final byAuthor = authorIndex(index.projects);
   final now = data.now.toIso8601String();
