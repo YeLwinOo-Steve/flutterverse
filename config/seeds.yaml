@@ -178,7 +178,6 @@ projects:
   - { id: llamadart, pub: llamadart, repo: leehack/llamadart, categories: [ai], related: [mcp_dart] }
   - { id: adaptive_theme, pub: adaptive_theme, repo: BirjuVachhani/adaptive_theme, categories: [theming, ui], related: [flex_color_scheme] }
   - { id: spider, pub: spider, repo: BirjuVachhani/spider, categories: [code-generation, cli] }
-  - { id: hyper_effects, pub: hyper_effects, repo: hyper-designed/hyper_effects, categories: [animation, ui], related: [flutter_animate] }
 
 # The current Hall of Fame edition. Reasons are editorial; keep them factual.
 hall_of_fame:
@@ -254,5 +253,5 @@ hall_of_fame:
     - { handle: vicajilau, name: Victor Carreras, category: Plugin Steward, tagline: "Lead maintainer of file_picker, one of the most downloaded Flutter plugins.", projects: [file_picker] }
     - { handle: diegoveloper, name: Diego Velásquez, category: Community Builder, tagline: "Founder of Flutter Perú; teaches Flutter UI through flutter-samples and widely used widgets.", projects: [diegoveloper-flutter-samples, keyboard_actions, percent_indicator] }
     - { handle: leehack, name: Jhin Lee, category: AI Tooling, tagline: "Author of mcp_dart and llamadart; organizer of Flutter Montreal.", projects: [mcp_dart, llamadart] }
-    - { handle: kerberjg, name: Jamie Kerber, category: Embedded & Games, tagline: "Lead engineer on Fluorite, Toyota's open-source 3D game engine built on Flutter." }
-    - { handle: BirjuVachhani, name: Birju Vachhani, category: Package Author, tagline: "Author of adaptive_theme, spider and hyper_effects.", projects: [adaptive_theme, spider, hyper_effects] }
+    - { handle: kerberjg, name: Jamie Kerber, category: Embedded & Games, tagline: "Lead engineer on Fluorite, Toyota's 3D game engine built on Flutter." }
+    - { handle: BirjuVachhani, name: Birju Vachhani, category: Package Author, tagline: "Author of adaptive_theme and spider.", projects: [adaptive_theme, spider] }
