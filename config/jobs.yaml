@@ -52,7 +52,6 @@ companies:
   - {id: futo, name: "FUTO", ats: lever, token: futo-org}
   - {id: galvany, name: "GALVANY", ats: ashby, token: galvany}
   - {id: glomopay, name: "Glomopay", ats: ashby, token: glomo}
-  - {id: headspace, name: "Headspace", ats: greenhouse, token: hs}
   - {id: highlevel, name: "HighLevel", ats: lever, token: gohighlevel}
   - {id: hudu, name: "Hudu", ats: ashby, token: hudu}
   - {id: idt, name: "IDT", ats: lever, token: idt}
