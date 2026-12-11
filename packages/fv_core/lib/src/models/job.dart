@@ -11,12 +11,14 @@ enum JobMatch {
   static JobMatch? parse(String? s) => s == null ? null : values.asNameMap()[s];
 }
 
-/// Where a role came from: a company's hiring system, or Hacker News.
+/// Where a role came from: a company's hiring system, a job board that
+/// lists many companies' roles (Himalayas), or Hacker News.
 enum JobSource {
   greenhouse('Greenhouse'),
   lever('Lever'),
   ashby('Ashby'),
   workable('Workable'),
+  himalayas('Himalayas'),
   hn('Hacker News');
 
   const JobSource(this.label);

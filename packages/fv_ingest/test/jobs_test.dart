@@ -241,6 +241,71 @@ companies:
     });
   });
 
+  group('Himalayas', () {
+    final now = DateTime.utc(2026, 12, 11);
+    final open = now.add(const Duration(days: 30)).millisecondsSinceEpoch ~/ 1000;
+    Map<String, Object?> job(String slug, {String title = 'Flutter Developer', int? expiry, Object? countries}) => {
+      'title': title,
+      'companyName': 'Acme',
+      'description': '<p>Build our <b>Flutter</b> app.</p>',
+      'locationRestrictions': countries ?? ['Peru'],
+      'minSalary': 60000,
+      'maxSalary': 80000,
+      'currency': 'usd',
+      'salaryPeriod': 'annual',
+      'expiryDate': expiry ?? open,
+      'applicationLink': 'https://himalayas.app/companies/acme/jobs/$slug?utm_source=api',
+      'guid': 'https://himalayas.app/companies/acme/jobs/$slug',
+    };
+
+    test('maps a job, keeping the apply link unchanged', () {
+      final p = himalayasPosting(job('flutter-dev'), now: now)!;
+      expect(p.id, 'acme/flutter-dev');
+      expect(p.url, 'https://himalayas.app/companies/acme/jobs/flutter-dev?utm_source=api');
+      expect((p.company, p.location, p.remote), ('Acme', 'Peru', true));
+      expect(p.text, 'Build our Flutter app.');
+      expect(p.salary, const Salary(min: 60000, max: 80000, currency: 'USD', per: PayPeriod.year));
+    });
+
+    test('names the countries a role is open to, or Worldwide', () {
+      String? where(Object? countries) => himalayasPosting(job('a', countries: countries), now: now)!.location;
+      expect(where(<String>[]), 'Worldwide');
+      expect(where(null), 'Peru');
+      expect(where(['Peru', 'Chile']), 'Peru, Chile');
+      expect(where(['Peru', 'Chile', 'Spain', 'Italy']), 'Peru +3 more');
+    });
+
+    test('drops an expired job and one with no apply link', () {
+      final past = now.subtract(const Duration(days: 1)).millisecondsSinceEpoch ~/ 1000;
+      expect(himalayasPosting(job('old', expiry: past), now: now), isNull);
+      expect(himalayasPosting({...job('x'), 'applicationLink': null}, now: now), isNull);
+    });
+
+    test('walks pages until an empty one, past a short page, counting a repeated job once', () async {
+      final pages = {
+        '1': [job('a'), job('b')],
+        '2': [job('b')],
+        '3': [job('c')],
+      };
+      final asked = <String>[];
+      final client = MockClient((req) async {
+        expect(req.url.path, '/jobs/api/search');
+        expect(req.url.queryParameters['q'], 'flutter');
+        final page = req.url.queryParameters['page']!;
+        asked.add(page);
+        return http.Response(jsonEncode({'jobs': pages[page] ?? const <Object>[]}), 200);
+      });
+      final posts = await Himalayas(client, now: now).fetch();
+      expect(asked, ['1', '2', '3', '4']);
+      expect(posts.map((p) => p.id), ['acme/a', 'acme/b', 'acme/c']);
+    });
+
+    test('fails when the answer has no jobs list', () {
+      final client = MockClient((req) async => http.Response(jsonEncode({'error': 'nope'}), 200));
+      expect(Himalayas(client, now: now).fetch(), throwsA(isA<JobFeedException>()));
+    });
+  });
+
   group('Workable feed', () {
     String job(
       String ref,
@@ -479,6 +544,29 @@ companies:
       expect(output().failed, ['workable']);
     });
 
+    test('a role two cross-company sources carry is kept from the first', () async {
+      final workable = _FakeSearch([
+        const Posting(id: '1', title: 'Flutter Engineer', url: 'https://apply.workable.com/j/1', company: 'Good Co'),
+      ]);
+      final himalayas = _FakeSearch(
+        [
+          const Posting(id: 'a', title: 'flutter  engineer', url: 'https://himalayas.app/a', company: 'Good Co Ltd'),
+          const Posting(id: 'b', title: 'Flutter Lead', url: 'https://himalayas.app/b', company: 'Good Co'),
+        ],
+        source: JobSource.himalayas,
+        prefix: 'hm',
+      );
+      await runJobs(
+        companies: const [],
+        boards: const {},
+        store: store,
+        writer: writer,
+        now: DateTime.utc(2026, 11, 1),
+        searches: [workable, himalayas],
+      );
+      expect(output().jobs.map((j) => j.id), unorderedEquals(['workable:wk-good-co:1', 'himalayas:hm-good-co:b']));
+    });
+
     test('Hacker News rows use the post company and the hn id', () async {
       final hn = HnHiring(MockClient((req) async => http.Response(jsonEncode(hnItems[req.url.path]), 200)));
       await run({}, DateTime.utc(2026, 11, 1), hn: hn);
@@ -522,16 +610,17 @@ class _FakeBoard implements JobBoard {
 }
 
 class _FakeSearch implements CompanySearch {
-  _FakeSearch(this.posts);
+  _FakeSearch(this.posts, {this.source = JobSource.workable, this.prefix = 'wk'});
 
   final List<Posting> posts;
+  final String prefix;
   bool down = false;
 
   @override
-  JobSource get source => JobSource.workable;
+  final JobSource source;
 
   @override
-  String companyId(String name) => searchCompanyId('wk', name);
+  String companyId(String name) => searchCompanyId(prefix, name);
 
   @override
   Future<List<Posting>> fetch() async => down ? throw const JobFeedException('down') : posts;

@@ -137,15 +137,22 @@ Future<JobsResult> runJobs({
     }
   }
 
-  // Companies listed directly are read from their own board instead.
+  // Companies listed directly are read from their own board instead. The
+  // searches overlap too (a job board carries roles from the hiring systems
+  // read above), so a company's role an earlier source already listed is
+  // skipped here.
   final listed = {for (final c in companies) normalizeCompany(c.name)};
+  String roleKey(String company, String title) =>
+      '${normalizeCompany(company)}|${title.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim()}';
   for (final search in searches) {
     final key = searchStateKey(search);
     try {
+      final have = {for (final j in jobs) roleKey(j.company, j.title)};
       final byCompany = <String, List<Job>>{};
       for (final p in await search.fetch()) {
         final name = normalizeCompany(p.company!);
         if (exclude.contains(name) || listed.contains(name)) continue;
+        if (have.contains(roleKey(p.company!, p.title))) continue;
         final id = search.companyId(p.company!);
         if (toJob(p, source: search.source, companyId: id) case final job?) (byCompany[id] ??= []).add(job);
       }

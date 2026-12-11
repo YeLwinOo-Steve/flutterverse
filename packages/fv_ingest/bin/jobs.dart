@@ -5,8 +5,8 @@ import 'package:fv_ingest/fv_ingest.dart';
 import 'package:http/http.dart' as http;
 
 /// The daily jobs step: polls `config/jobs.yaml`'s companies, Workable's
-/// official job feed and the Hacker News hiring thread, and writes
-/// `jobs.json`. Separate from `ingest` so a
+/// official job feed, Himalayas' jobs API and the Hacker News hiring thread,
+/// and writes `jobs.json`. Separate from `ingest` so a
 /// jobs failure never blocks the daily data commit.
 Future<void> main(List<String> args) async {
   final parser = ArgParser()
@@ -16,6 +16,7 @@ Future<void> main(List<String> args) async {
     ..addOption('concurrency', defaultsTo: '4', help: 'Max parallel feed requests.')
     ..addFlag('hn', defaultsTo: true, help: 'Also read the Hacker News "Who is hiring?" thread.')
     ..addFlag('workable', defaultsTo: true, help: "Also read Workable's official job feed (about 670 MB).")
+    ..addFlag('himalayas', defaultsTo: true, help: "Also search Himalayas' public jobs API.")
     ..addFlag('help', abbr: 'h', negatable: false);
 
   final ArgResults opts;
@@ -55,7 +56,12 @@ Future<void> main(List<String> args) async {
       companies: companies,
       boards: defaultJobBoards(client),
       hn: opts.flag('hn') ? HnHiring(client) : null,
-      searches: [if (opts.flag('workable')) WorkableFeed(client, now: DateTime.now().toUtc())],
+      // In order: a role two of them carry is kept from the first, and
+      // Workable's link goes to the company's own posting.
+      searches: [
+        if (opts.flag('workable')) WorkableFeed(client, now: DateTime.now().toUtc()),
+        if (opts.flag('himalayas')) Himalayas(client, now: DateTime.now().toUtc()),
+      ],
       exclude: exclude,
       store: JobsStore(opts.option('state')!),
       writer: JsonWriter(opts.option('out')!),

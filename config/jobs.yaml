@@ -35,6 +35,8 @@ companies:
   - {id: afero, name: "Afero", ats: lever, token: afero}
   - {id: apadmi, name: "Apadmi", ats: greenhouse, token: apadmi}
   - {id: appnation, name: "AppNation", ats: lever, token: appnation}
+  - {id: betterment, name: "Betterment", ats: greenhouse, token: betterment}
+  - {id: binance, name: "Binance", ats: greenhouse, token: binance}
   - {id: brainrocket, name: "BrainRocket", ats: greenhouse, token: brainrocketltd}
   - {id: canonical, name: "Canonical", ats: greenhouse, token: canonical}
   - {id: capco, name: "Capco", ats: greenhouse, token: capco}
@@ -49,12 +51,15 @@ companies:
   - {id: eltropy, name: "Eltropy", ats: greenhouse, token: eltropyinc}
   - {id: finch-care, name: "Finch Care", ats: ashby, token: finch}
   - {id: flutterflow, name: "FlutterFlow", ats: ashby, token: flutterflow}
+  - {id: fueled, name: "Fueled", ats: greenhouse, token: fueledcareers}
   - {id: futo, name: "FUTO", ats: lever, token: futo-org}
   - {id: galvany, name: "GALVANY", ats: ashby, token: galvany}
   - {id: glomopay, name: "Glomopay", ats: ashby, token: glomo}
+  - {id: good-inside, name: "Good Inside", ats: greenhouse, token: goodinside}
   - {id: highlevel, name: "HighLevel", ats: lever, token: gohighlevel}
   - {id: hudu, name: "Hudu", ats: ashby, token: hudu}
   - {id: idt, name: "IDT", ats: lever, token: idt}
+  - {id: immiland, name: "Immiland Canada", ats: lever, token: immiland-canada-inc}
   - {id: in-the-pocket, name: "In The Pocket", ats: greenhouse, token: inthepocket}
   - {id: joblogic, name: "Joblogic", ats: greenhouse, token: joblogic}
   - {id: kalshi, name: "Kalshi", ats: ashby, token: kalshi}
@@ -63,12 +68,16 @@ companies:
   - {id: labhouse, name: "LABHOUSE", ats: ashby, token: labhouse}
   - {id: leona-health, name: "Leona Health", ats: ashby, token: leona}
   - {id: life-church, name: "Life.Church", ats: lever, token: life}
+  - {id: mantra, name: "Mantra", ats: lever, token: mantra}
   - {id: mapbox, name: "Mapbox", ats: ashby, token: Mapbox}
   - {id: microblink, name: "Microblink", ats: greenhouse, token: microblink}
   - {id: moniepoint, name: "Moniepoint", ats: greenhouse, token: moniepoint}
+  - {id: moonshot, name: "Moonshot", ats: ashby, token: moonshot}
   - {id: nubank, name: "Nubank", ats: ashby, token: nubank}
   - {id: okx, name: "OKX", ats: greenhouse, token: okx}
   - {id: palo-it, name: "PALO IT", ats: ashby, token: palo-it}
+  - {id: payoneer, name: "Payoneer", ats: greenhouse, token: payoneer}
+  - {id: pendo, name: "Pendo", ats: greenhouse, token: pendo}
   - {id: plane, name: "Plane", ats: ashby, token: plane}
   - {id: plaud, name: "Plaud", ats: ashby, token: Plaud}
   - {id: posthog, name: "PostHog", ats: ashby, token: posthog}
@@ -76,6 +85,8 @@ companies:
   - {id: reaktor, name: "Reaktor", ats: ashby, token: Reaktor}
   - {id: revenuecat, name: "RevenueCat", ats: ashby, token: revenuecat}
   - {id: riseguide, name: "RiseGuide", ats: ashby, token: RiseGuide}
+  - {id: roadie, name: "Roadie", ats: greenhouse, token: roadie}
+  - {id: sardine, name: "Sardine", ats: ashby, token: sardine}
   - {id: scandit, name: "Scandit", ats: greenhouse, token: scandit}
   - {id: sentry, name: "Sentry", ats: ashby, token: sentry}
   - {id: smart-state, name: "Smart State", ats: greenhouse, token: smartstate}
@@ -83,10 +94,13 @@ companies:
   - {id: sourgum, name: "Sourgum", ats: ashby, token: sourgum}
   - {id: spruceid, name: "SpruceID", ats: ashby, token: spruceid}
   - {id: supabase, name: "Supabase", ats: ashby, token: supabase}
+  - {id: tamara, name: "Tamara", ats: greenhouse, token: tamara}
   - {id: tide, name: "Tide", ats: greenhouse, token: tide}
   - {id: tin-can, name: "Tin Can", ats: ashby, token: tin-can}
   - {id: twin-health, name: "Twin Health", ats: greenhouse, token: twinhealth}
   - {id: valtech, name: "Valtech", ats: greenhouse, token: valtech}
+  - {id: very-good-ventures, name: "Very Good Ventures", ats: greenhouse, token: verygoodventures}
+  - {id: via, name: "Via", ats: greenhouse, token: via}
   - {id: vio, name: "Vio", ats: ashby, token: vio}
   - {id: weave, name: "Weave", ats: ashby, token: weave}
   - {id: wisecode, name: "WISEcode", ats: lever, token: wisecode}

@@ -6,8 +6,9 @@ import '../../components/layout/site_header.dart';
 import '../../styles/css.dart';
 import 'jobs_view.dart';
 
-/// `/jobs`: open Flutter roles from companies' own hiring pages. A feed, not
-/// a job board: every row links out, and nothing is applied for here.
+/// `/jobs`: open Flutter roles from companies' own hiring pages, and remote
+/// ones Himalayas lists. A feed, not a job board: every row links out, and
+/// nothing is applied for here.
 class JobsPage extends StatelessComponent {
   const JobsPage({required this.jobs, required this.now, super.key});
 
@@ -22,7 +23,9 @@ class JobsPage extends StatelessComponent {
         span(classes: 'eyebrow accent', [.text('Jobs')]),
         h1(classes: 'page-title', [.text('Open Flutter roles')]),
         p(classes: 'lede', [
-          .text("Open Flutter roles from companies' own hiring pages. You apply on their site."),
+          .text("Open Flutter roles from companies' own hiring pages. You apply on their site. Remote roles marked "),
+          a(href: 'https://himalayas.app', target: Target.blank, attributes: {'rel': 'noopener'}, [.text('Himalayas')]),
+          .text(' are listed there and open on Himalayas.'),
         ]),
         if (updated != null)
           span(classes: 'jobs-stamp', [
