@@ -29,7 +29,7 @@
 - **Rankings and listings**: filter and sort by SDK, category, platform, stars, pub points and momentum
 - **Project pages**: trend charts, release timeline, maintenance status, Doctor verdict and related projects
 - **Pubspec Doctor**: paste a `pubspec.yaml`, `pubspec.lock` or package list and get a verdict for every dependency, a project score and better-kept alternatives. It runs in your browser, so nothing is uploaded
-- **Flutter jobs**: open Flutter and Dart roles pulled every day from the hiring systems (Greenhouse, Lever, Ashby) of the companies in [`config/jobs.yaml`](config/jobs.yaml), Workable's official job feed, and the monthly Hacker News hiring thread. Each card shows the pay the posting states (from the hiring system's pay fields, or a range or "negotiable" in the description), and links to the company's own posting; nothing is applied for on the site
+- **Flutter jobs**: open Flutter and Dart roles pulled every day from the hiring systems (Greenhouse, Lever, Ashby) of the companies in [`config/jobs.yaml`](config/jobs.yaml), Workable's official job feed, Himalayas' public jobs API, and the monthly Hacker News hiring thread. Each card shows the pay the posting states (from the hiring system's pay fields, or a range or "negotiable" in the description), and links to the company's own posting; nothing is applied for on the site
 - **README badges**: maintainers can show their package's verdict with a Shields.io badge, copied from its project page
 - **Flutter Favorites**: every package in pub.dev's Flutter Favorite program
 - **Honest numbers**: when a source fails or history is too short, the site shows **N/A** rather than a made-up 0

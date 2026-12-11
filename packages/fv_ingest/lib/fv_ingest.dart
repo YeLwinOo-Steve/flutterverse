@@ -7,6 +7,7 @@ export 'src/jobs/ats/ashby.dart';
 export 'src/jobs/ats/greenhouse.dart';
 export 'src/jobs/ats/job_board.dart' show JobBoard, defaultJobBoards;
 export 'src/jobs/ats/lever.dart';
+export 'src/jobs/himalayas.dart';
 export 'src/jobs/hn_hiring.dart';
 export 'src/jobs/jobs_config.dart';
 export 'src/jobs/jobs_store.dart';
