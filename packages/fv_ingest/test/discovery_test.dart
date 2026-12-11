@@ -6,6 +6,16 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:test/test.dart';
 
+/// Answers a batched `repository(...)` query with [stars] for every alias.
+http.Response _batchReply(String query, int stars) => http.Response(
+  jsonEncode({
+    'data': {
+      for (var i = 0; i < 'repository(owner'.allMatches(query).length; i++) 'r$i': {'stargazerCount': stars},
+    },
+  }),
+  200,
+);
+
 void main() {
   const topics = {
     'state-management': ['state-management', 'bloc'],
@@ -65,6 +75,7 @@ void main() {
     final searched = <String>[];
     final client = MockClient((req) async {
       final body = jsonDecode(req.body) as Map<String, Object?>;
+      if (!(body['query'] as String).contains('search(')) return _batchReply(body['query'] as String, 150);
       final vars = body['variables'] as Map<String, Object?>;
       final q = vars['q'] as String;
       final range = q.split('stars:').last;
@@ -79,7 +90,7 @@ void main() {
             'search': {
               'pageInfo': {'hasNextPage': page == 1, 'endCursor': 'c1'},
               'nodes': [
-                {'nameWithOwner': 'o/$range-$page', 'stargazerCount': 150},
+                {'nameWithOwner': 'o/$range-$page'},
               ],
             },
           },
@@ -98,6 +109,7 @@ void main() {
     var pages = 0;
     final client = MockClient((req) async {
       final body = jsonDecode(req.body) as Map<String, Object?>;
+      if (!(body['query'] as String).contains('search(')) return _batchReply(body['query'] as String, 120);
       if ((body['query'] as String).contains('repositoryCount')) {
         return http.Response(jsonEncode({'data': {'search': {'repositoryCount': 10}}}), 200);
       }
@@ -110,7 +122,7 @@ void main() {
             'search': {
               'pageInfo': {'hasNextPage': false, 'endCursor': null},
               'nodes': [
-                {'nameWithOwner': 'o/app', 'stargazerCount': 120},
+                {'nameWithOwner': 'o/app'},
               ],
             },
           },
@@ -128,6 +140,7 @@ void main() {
     var counts = 0;
     final client = MockClient((req) async {
       final body = jsonDecode(req.body) as Map<String, Object?>;
+      if (!(body['query'] as String).contains('search(')) return _batchReply(body['query'] as String, 120);
       if ((body['query'] as String).contains('repositoryCount')) {
         if (++counts == 1) return http.Response(jsonEncode({'data': {'search': null}}), 200);
         return http.Response(jsonEncode({'data': {'search': {'repositoryCount': 1}}}), 200);
@@ -138,7 +151,7 @@ void main() {
             'search': {
               'pageInfo': {'hasNextPage': false, 'endCursor': null},
               'nodes': [
-                {'nameWithOwner': 'o/app', 'stargazerCount': 120},
+                {'nameWithOwner': 'o/app'},
               ],
             },
           },

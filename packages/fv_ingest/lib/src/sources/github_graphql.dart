@@ -8,7 +8,8 @@ import '../nominations.dart';
 
 /// Fetches repository and user stats through GitHub's GraphQL API, in
 /// batches of [batchSize] per query, which is far cheaper on rate limits
-/// than one REST call each.
+/// than one REST call each. A batch takes GitHub some five seconds whatever
+/// its size, so [batchConcurrency] of them run at once.
 class GithubClient {
   GithubClient(
     this._http, {
@@ -16,6 +17,7 @@ class GithubClient {
     this.endpoint = 'https://api.github.com/graphql',
     this.restBase = 'https://api.github.com',
     this.batchSize = 50,
+    this.batchConcurrency = 4,
     this.retryDelay = const Duration(seconds: 2),
   });
 
@@ -24,6 +26,7 @@ class GithubClient {
   final String endpoint;
   final String restBase;
   final int batchSize;
+  final int batchConcurrency;
   final Duration retryDelay;
 
   /// Stats keyed by the requested `owner/name`. Repos that don't resolve, or
@@ -38,8 +41,10 @@ class GithubClient {
   /// Public, non-fork, non-archived Dart repos with at least [minStars]
   /// stars, with their stats, keyed by `owner/name`. One search returns at
   /// most 1,000 results, so the star range is split until each slice fits.
-  /// Slices run one at a time by default: these queries are heavy, and
-  /// GitHub's secondary rate limit trips on parallel ones.
+  /// Slices run one at a time by default: GitHub's secondary rate limit
+  /// trips on parallel searches. Search is slow and its pages come in
+  /// order, so it only lists the names; the stats come from [fetchAll],
+  /// which runs its batches in parallel.
   Future<Map<String, GhStats>> searchDartRepos(
     int minStars, {
     int concurrency = 1,
@@ -48,7 +53,7 @@ class GithubClient {
     final slices = <String>[];
     Future<void> split(int lo, int? hi) async {
       final query = 'language:Dart fork:false archived:false stars:${hi == null ? '>=$lo' : '$lo..$hi'}';
-      final search = await _searchRetrying(() async {
+      final search = await _retrying(() async {
         final data = await _post(_countQuery, {'q': query}, onError);
         return data['search'] as Map<String, Object?>? ?? (throw StateError('no search count'));
       });
@@ -64,18 +69,18 @@ class GithubClient {
     }
 
     await split(minStars, null);
-    final out = <String, GhStats>{};
+    final names = <String>{};
     await mapPool(slices, concurrency, (query) async {
       try {
         String? after;
         do {
           final cursor = after;
-          final search = await _searchRetrying(() async {
+          final search = await _retrying(() async {
             final data = await _post(_searchQuery, {'q': query, 'after': cursor}, onError);
             return data['search'] as Map<String, Object?>? ?? (throw StateError('no search results'));
           });
           for (final node in (search['nodes'] as List<Object?>).cast<Map<String, Object?>?>()) {
-            if (node?['nameWithOwner'] case final String repo) out[repo] = _parseRepo(node!);
+            if (node?['nameWithOwner'] case final String repo) names.add(repo);
           }
           final page = search['pageInfo'] as Map<String, Object?>;
           after = page['hasNextPage'] == true ? page['endCursor'] as String? : null;
@@ -84,16 +89,16 @@ class GithubClient {
         onError?.call('GitHub: search "$query" failed: $e');
       }
     });
-    return out;
+    return fetchAll(names, onError: onError);
   }
 
   /// The most results one GitHub search returns.
   static const searchCap = 1000;
 
-  /// Runs one search request, retrying any failure: heavy searches sometimes
-  /// come back as an empty 200 or a `null` result, which [withRetry] can't
-  /// see, and a lost page would drop a whole star range for the day.
-  Future<T> _searchRetrying<T>(Future<T> Function() request, {int attempts = 3}) async {
+  /// Runs one request, retrying any failure: heavy queries sometimes come
+  /// back as an empty 200 or a `null` result, which [withRetry] can't see,
+  /// and a lost search page would drop a whole star range for the day.
+  Future<T> _retrying<T>(Future<T> Function() request, {int attempts = 3}) async {
     for (var attempt = 1; ; attempt++) {
       try {
         return await request();
@@ -106,11 +111,9 @@ class GithubClient {
 
   static const _countQuery = r'query($q: String!) { search(type: REPOSITORY, query: $q, first: 1) { repositoryCount } }';
 
-  // 50 per page: 100 with the full fragment times out.
   static const _searchQuery =
-      r'query($q: String!, $after: String) { search(type: REPOSITORY, query: $q, first: 50, after: $after) '
-      r'{ pageInfo { hasNextPage endCursor } nodes { ... on Repository { nameWithOwner ...F } } } }'
-      '\n$_fragment';
+      r'query($q: String!, $after: String) { search(type: REPOSITORY, query: $q, first: 100, after: $after) '
+      r'{ pageInfo { hasNextPage endCursor } nodes { ... on Repository { nameWithOwner } } } }';
 
   /// Contributor count from the REST API's pagination (GraphQL doesn't
   /// expose it). Null on failure.
@@ -247,17 +250,18 @@ class GithubClient {
     void Function(String)? onError,
   ) async {
     final out = <String, T>{};
-    for (var i = 0; i < keys.length; i += batchSize) {
+    final starts = [for (var i = 0; i < keys.length; i += batchSize) i];
+    await mapPool(starts, batchConcurrency, (i) async {
       final batch = keys.sublist(i, (i + batchSize).clamp(0, keys.length));
       try {
-        final data = await _query([for (final (j, k) in batch.indexed) field(j, k)], onError);
+        final data = await _retrying(() => _query([for (final (j, k) in batch.indexed) field(j, k)], onError));
         for (final (j, k) in batch.indexed) {
           if (data['r$j'] case final Map<String, Object?> node) out[k] = parse(node);
         }
       } on Object catch (e) {
         onError?.call('GitHub batch ${i ~/ batchSize + 1} failed: $e');
       }
-    }
+    });
     return out;
   }
 
