@@ -305,8 +305,8 @@ projects:
                 'search': {
                   'pageInfo': {'hasNextPage': false},
                   'nodes': [
-                    {'nameWithOwner': 'CFUG/dio', 'stargazerCount': 9000},
-                    {'nameWithOwner': 'acme/flutter_wallet', 'stargazerCount': 300},
+                    {'nameWithOwner': 'CFUG/dio'},
+                    {'nameWithOwner': 'acme/flutter_wallet'},
                   ],
                 },
               },
@@ -314,7 +314,17 @@ projects:
             200,
           );
         }
-        return http.Response(jsonEncode({'data': <String, Object?>{}}), 200);
+        // Search only lists the names; the stats come from a batch query.
+        const stars = {'dio': 9000, 'flutter_wallet': 300};
+        final asked = RegExp(r'(r\d+): repository\(owner: "[^"]*", name: "([^"]*)"\)').allMatches(query);
+        return http.Response(
+          jsonEncode({
+            'data': {
+              for (final m in asked) m[1]!: {'stargazerCount': stars[m[2]]},
+            },
+          }),
+          200,
+        );
       }),
       token: 't',
       retryDelay: Duration.zero,
