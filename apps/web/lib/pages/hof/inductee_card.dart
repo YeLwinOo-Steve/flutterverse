@@ -55,7 +55,7 @@ class InducteeCard extends StatelessComponent {
         if (share case final s?)
           div(classes: 'hof-card-share', [
             ShareLinks(share: s, name: r.name),
-            a(href: s.path, classes: 'link-more', [.text('Profile →')]),
+            a(href: s.path, classes: 'link-more hof-card-link', [.text('Profile →')]),
           ]),
       ],
     );
@@ -63,7 +63,13 @@ class InducteeCard extends StatelessComponent {
 
   @css
   static List<StyleRule> get styles => [
-    rule('.inductee', {'padding': '24px', 'display': 'flex', 'flex-direction': 'column', 'gap': '12px'}),
+    rule('.inductee', {
+      'padding': '24px',
+      'display': 'flex',
+      'flex-direction': 'column',
+      'gap': '12px',
+      'position': 'relative',
+    }),
     rule('.inductee-top', {
       'display': 'flex',
       'justify-content': 'space-between',
@@ -90,6 +96,12 @@ class InducteeCard extends StatelessComponent {
       'gap': '12px',
     }),
     rule('.inductee > .hof-card-share', {'padding-top': '12px', 'border-top': '1px solid var(--line)'}),
+    // Stretches the profile link over the whole card, so a click anywhere
+    // opens the profile. The card's other links sit above it and keep
+    // their own destinations.
+    rule('.hof-card-link::after', {'content': "''", 'position': 'absolute', 'inset': '0'}),
+    rule('.dev-card a:not(.hof-card-link), .inductee a:not(.hof-card-link)', {'position': 'relative', 'z-index': '1'}),
+    rule('.inductee:has(.hof-card-link):hover', {'background': 'var(--surface2)'}),
     rule('.inductee-stat', {'font': mono(13, weight: 400), 'color': 'var(--muted)'}),
   ];
 }

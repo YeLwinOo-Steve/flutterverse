@@ -1,6 +1,8 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
+import '../../pages/hof/hof_share.dart';
+import '../../pages/wrapped/share_targets.dart';
 import '../../styles/css.dart';
 import 'back_to_top.dart';
 import 'brand_mark.dart';
@@ -40,6 +42,12 @@ class SiteFooter extends StatelessComponent {
     ),
   ];
 
+  /// Where to find the site's author.
+  static const _socials = [
+    (ShareTarget.x, '@yl0_me', 'https://x.com/yl0_me'),
+    (ShareTarget.linkedin, 'Ye Lwin Oo', 'https://www.linkedin.com/in/ye-lwin-oo-ucsm/'),
+  ];
+
   @override
   Component build(BuildContext context) {
     return footer(classes: 'site-footer', [
@@ -51,6 +59,12 @@ class SiteFooter extends StatelessComponent {
               span([.text('flutterverse')]),
             ]),
             span(classes: 'foot-tagline', [.text('Discover, explore and understand the Dart & Flutter ecosystem.')]),
+            div(classes: 'foot-social', [
+              span(classes: 'foot-head', [.text('Built by Ye Lwin Oo')]),
+              div(classes: 'foot-social-links', [
+                for (final (target, label, url) in _socials) _social(target, label, url),
+              ]),
+            ]),
           ]),
           div(classes: 'foot-cols', [
             for (final (title, links) in _columns)
@@ -89,6 +103,27 @@ class SiteFooter extends StatelessComponent {
       ]),
       const FooterWatermark(),
     ]);
+  }
+
+  Component _social(ShareTarget target, String label, String url) {
+    final glyph = shareGlyph(target);
+    return a(
+      href: url,
+      target: Target.blank,
+      attributes: {'rel': 'noopener me', 'aria-label': 'Ye Lwin Oo on ${target.label}', 'title': target.label},
+      [
+        svg(
+          viewBox: glyph.viewBox,
+          width: 14.px,
+          height: 14.px,
+          attributes: {'aria-hidden': 'true'},
+          [
+            path(d: glyph.path, attributes: {'style': 'fill:currentColor'}, []),
+          ],
+        ),
+        .text(label),
+      ],
+    );
   }
 
   Component _credit(String name, String url, String domain) => a(
@@ -141,6 +176,21 @@ class SiteFooter extends StatelessComponent {
       'letter-spacing': '-0.03em',
       'text-wrap': 'balance',
     }),
+    rule('.foot-social', {'display': 'flex', 'flex-direction': 'column', 'gap': '12px', 'margin-top': '4px'}),
+    rule('.foot-social-links', {'display': 'flex', 'flex-wrap': 'wrap', 'gap': '8px'}),
+    rule('.foot-social a', {
+      'display': 'inline-flex',
+      'align-items': 'center',
+      'gap': '8px',
+      'height': '36px',
+      'padding': '0 12px',
+      'border': '1px solid rgba(232,244,255,0.2)',
+      'border-radius': '2px',
+      'font-size': '14px',
+      'color': '#E8F4FF',
+    }),
+    rule('.foot-social a:hover', {'border-color': '#54C5F8', 'color': '#54C5F8'}),
+    rule('.foot-social svg', {'display': 'block', 'flex-shrink': '0'}),
     rule('.foot-cols', {
       'display': 'grid',
       'grid-template-columns': 'repeat(3,minmax(140px,auto))',

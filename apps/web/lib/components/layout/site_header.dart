@@ -8,9 +8,10 @@ import 'brand_mark.dart';
 import 'lamp.dart';
 import 'nav_menu.dart';
 import 'site_nav.dart';
+import 'star_count.dart';
 
 /// The repository this site is built from.
-const sourceUrl = 'https://github.com/YeLwinOo-Steve/flutterverse';
+const sourceUrl = 'https://github.com/$sourceRepo';
 
 /// The sticky top bar.
 class SiteHeader extends StatelessComponent {
@@ -43,10 +44,10 @@ class SiteHeader extends StatelessComponent {
           ),
           a(
             href: sourceUrl,
-            classes: 'icon-btn',
+            classes: 'icon-btn gh-btn',
             target: Target.blank,
-            attributes: {'rel': 'noopener', 'aria-label': 'Flutterverse on GitHub', 'title': 'Star on GitHub'},
-            [const Icon(Icons.github, size: 18, filled: true)],
+            attributes: {'rel': 'noopener', 'aria-label': 'Star Flutterverse on GitHub', 'title': 'Star on GitHub'},
+            [const Icon(Icons.github, size: 18, filled: true), const StarCount()],
           ),
           const Lamp(),
         ]),
@@ -146,6 +147,8 @@ class SiteHeader extends StatelessComponent {
       'color': 'var(--ink)',
       'border-radius': '2px',
     }),
+    // Grows from the square to fit the star count once it has loaded.
+    rule('.gh-btn', {'width': 'auto', 'min-width': '38px', 'padding': '0 10px', 'gap': '8px'}),
     // The bar's links carry icons; between the menu breakpoint and here the
     // divider's room goes to them.
     below(1200, [

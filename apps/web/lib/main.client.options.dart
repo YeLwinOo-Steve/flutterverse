@@ -15,6 +15,8 @@ import 'package:fv_web/components/layout/footer_watermark.dart'
 import 'package:fv_web/components/layout/intro_controller.dart'
     deferred as _intro_controller;
 import 'package:fv_web/components/layout/lamp.dart' deferred as _lamp;
+import 'package:fv_web/components/layout/star_count.dart'
+    deferred as _star_count;
 import 'package:fv_web/components/nominate/nominations.dart'
     deferred as _nominations;
 import 'package:fv_web/components/ui/copy_button.dart' deferred as _copy_button;
@@ -77,6 +79,10 @@ ClientOptions get defaultClientOptions => ClientOptions(
       loader: _intro_controller.loadLibrary,
     ),
     'lamp': ClientLoader((p) => _lamp.Lamp(), loader: _lamp.loadLibrary),
+    'star_count': ClientLoader(
+      (p) => _star_count.StarCount(),
+      loader: _star_count.loadLibrary,
+    ),
     'nominations': ClientLoader(
       (p) => _nominations.Nominations(
         categories: (p['categories'] as List<Object?>).cast<String>(),
