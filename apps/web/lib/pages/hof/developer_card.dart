@@ -107,7 +107,7 @@ class DeveloperCard extends StatelessComponent {
           if (share case final s?)
             div(classes: 'hof-card-share', [
               ShareLinks(share: s, name: d.name),
-              a(href: s.path, classes: 'link-more', [.text('Profile →')]),
+              a(href: s.path, classes: 'link-more hof-card-link', [.text('Profile →')]),
             ]),
         ]),
       ],
@@ -129,6 +129,7 @@ class DeveloperCard extends StatelessComponent {
       'display': 'flex',
       'flex-direction': 'column',
       'cursor': 'default',
+      'position': 'relative',
     }),
     rule('.dev-body', {'padding': '24px', 'display': 'flex', 'flex-direction': 'column', 'gap': '20px'}),
     rule('.dev-top', {

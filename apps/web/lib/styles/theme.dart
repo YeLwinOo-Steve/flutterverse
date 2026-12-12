@@ -88,6 +88,16 @@ final globalStyles = <StyleRule>[
   rule(':root', {..._light, 'color-scheme': 'light'}),
   rule(':root[data-theme="dark"]', {..._dark, 'color-scheme': 'dark'}),
   rule('html, body', {'margin': '0', 'background': 'var(--bg)', 'overflow-x': 'clip'}),
+  // Anchor jumps land below the sticky header, and iOS keeps the type size
+  // when a phone is turned sideways.
+  rule('html', {'scroll-padding-top': '80px', '-webkit-text-size-adjust': '100%', 'text-size-adjust': '100%'}),
+  rule('::selection', {'background': 'var(--accent)', 'color': 'var(--accent-ink)'}),
+  // One keyboard focus ring for every control. `:where` keeps it at zero
+  // specificity, so a component with its own focus style still wins.
+  rule(':where(a, button, summary, select, [tabindex], [role="tab"]):focus-visible', {
+    'outline': '2px solid var(--accent)',
+    'outline-offset': '2px',
+  }),
   rule('body', {
     'font-family': "'Geist',system-ui,sans-serif",
     '-webkit-font-smoothing': 'antialiased',
@@ -108,6 +118,12 @@ final globalStyles = <StyleRule>[
     'padding-left': '12px !important',
     'padding-right': '36px !important',
     'cursor': 'pointer',
+  }),
+  // The arrow is an image, so it can't read a token: the dark theme gets
+  // its own, in that theme's muted color.
+  rule(':root[data-theme="dark"] select', {
+    'background-image':
+        "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%239AB3CF' stroke-width='1.5'/%3E%3C/svg%3E\")",
   }),
   rule('h1, h2, h3, p', {'margin': '0'}),
   rule('::view-transition-old(root), ::view-transition-new(root)', {'animation': 'none', 'mix-blend-mode': 'normal'}),

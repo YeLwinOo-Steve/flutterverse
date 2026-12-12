@@ -37,6 +37,7 @@ final sharedStyles = <StyleRule>[
     'line-height': '1.05',
     'letter-spacing': '-0.03em',
     'font-weight': '600',
+    'text-wrap': 'balance',
   }),
   rule('.section-title', {'margin': '0', 'font-size': '28px', 'font-weight': '600', 'letter-spacing': '-0.02em'}),
   rule('.lede', {
@@ -158,6 +159,7 @@ final sharedStyles = <StyleRule>[
     'color': 'var(--muted)',
     'border': '0',
   }),
+  rule('.seg > :not(.on):hover', {'color': 'var(--ink)'}),
   rule('.seg > .on', {'background': 'var(--surface)', 'color': 'var(--ink)', 'box-shadow': '0 0 0 1px var(--line)'}),
   rule('.chip', {
     'font': sans(14, weight: 500),
@@ -169,6 +171,7 @@ final sharedStyles = <StyleRule>[
     'background': 'var(--surface)',
     'color': 'var(--ink)',
   }),
+  rule('.chip:hover', {'border-color': 'var(--ink)'}),
   rule('.chip.on', {'border-color': 'var(--ink)', 'background': 'var(--ink)', 'color': 'var(--bg)'}),
 
   // Buttons
@@ -191,6 +194,8 @@ final sharedStyles = <StyleRule>[
   rule('.btn.primary', {'border': '0', 'background': 'var(--accent)', 'color': 'var(--accent-ink)'}),
   rule('.btn.primary:hover', {'filter': 'brightness(0.92)', 'color': 'var(--accent-ink)'}),
   rule('.btn.ink', {'border': '0', 'background': 'var(--ink)', 'color': 'var(--bg)'}),
+  // A one-pixel press, so a click or tap is felt before the page answers.
+  rule('.btn:active, .chip:active, .icon-btn:active', {'transform': 'translateY(1px)'}),
   rule('.btn.small', {'height': '38px', 'padding': '0 12px', 'font-size': '14px'}),
 
   // Form controls
@@ -203,6 +208,8 @@ final sharedStyles = <StyleRule>[
     'font-size': '14px',
     'padding': '0 6px',
   }),
+
+  rule('.select:hover', {'border-color': 'var(--ink)'}),
 
   // Empty states
   rule('.empty', {

@@ -13,6 +13,7 @@ import 'package:fv_web/components/layout/footer_watermark.dart'
 import 'package:fv_web/components/layout/intro_controller.dart'
     as _intro_controller;
 import 'package:fv_web/components/layout/lamp.dart' as _lamp;
+import 'package:fv_web/components/layout/star_count.dart' as _star_count;
 import 'package:fv_web/components/nominate/nominations.dart' as _nominations;
 import 'package:fv_web/components/ui/copy_button.dart' as _copy_button;
 import 'package:fv_web/data/codecs.dart' as _codecs;
@@ -58,6 +59,7 @@ ServerOptions get defaultServerOptions => ServerOptions(
     _intro_controller.IntroController:
         ClientTarget<_intro_controller.IntroController>('intro_controller'),
     _lamp.Lamp: ClientTarget<_lamp.Lamp>('lamp'),
+    _star_count.StarCount: ClientTarget<_star_count.StarCount>('star_count'),
     _nominations.Nominations: ClientTarget<_nominations.Nominations>(
       'nominations',
       params: __nominationsNominations,
